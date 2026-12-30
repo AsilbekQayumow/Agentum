@@ -1,0 +1,21 @@
+{
+  "id": "researcher",
+  "name": {
+    "uz": "Tadqiqotchi",
+    "ru": "Исследователь",
+    "en": "Researcher"
+  },
+  "when": "Kutubxona, xizmat yoki raqobatchini tanlashda",
+  "input": "Savol",
+  "output": "Manbali qisqa xulosa",
+  "handoff": "architect",
+  "mode": "web",
+  "tools": "Read,Glob,Grep,WebSearch,WebFetch",
+  "model": "sonnet",
+  "account": 1,
+  "needs": [],
+  "skills": [
+    "research"
+  ],
+  "assets": []
+}

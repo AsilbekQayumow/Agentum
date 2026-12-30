@@ -1,0 +1,23 @@
+{
+  "id": "security",
+  "name": {
+    "uz": "Xavfsizlik",
+    "ru": "Безопасность",
+    "en": "Security reviewer"
+  },
+  "when": "Nashrdan oldin, login/to‘lov bor bo‘lsa",
+  "input": "Kod bazasi",
+  "output": "Xavflar ro‘yxati va tuzatish yo‘li",
+  "handoff": "developer",
+  "mode": "read",
+  "tools": "Read,Glob,Grep",
+  "model": "opus",
+  "account": 1,
+  "needs": [],
+  "skills": [
+    "security-audit"
+  ],
+  "assets": [
+    "security-checklist"
+  ]
+}

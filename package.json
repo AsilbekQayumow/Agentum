@@ -1,0 +1,41 @@
+{
+  "name": "agentum",
+  "productName": "Agentum",
+  "version": "1.1.0",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dmg": "electron-builder --mac dmg"
+  },
+  "devDependencies": {
+    "electron": "45.8.3",
+    "electron-builder": "26.18.0"
+  },
+  "description": "Claude Code agentlarini boshqarish",
+  "author": "Agentum",
+  "build": {
+    "appId": "uz.agentum.app",
+    "files": [
+      "*.js",
+      "!chiqarish.js",
+      "ochiq-kalit.pem",
+      "index.html",
+      "style.css",
+      "img/**",
+      "telefon/**",
+      "agentlar/**"
+    ],
+    "directories": {
+      "output": "tayyor"
+    },
+    "mac": {
+      "category": "public.app-category.developer-tools",
+      "identity": "-",
+      "icon": "img/icon.png"
+    },
+    "asarUnpack": [
+      "agentlar/**"
+    ]
+  }
+}

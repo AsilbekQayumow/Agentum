@@ -1,0 +1,23 @@
+{
+  "id": "architect",
+  "name": {
+    "uz": "Rejalashtiruvchi",
+    "ru": "Архитектор",
+    "en": "Planner"
+  },
+  "when": "Katta vazifa boshlanishida",
+  "input": "Maqsad va cheklovlar",
+  "output": "Qadamlar rejasi, qabul mezonlari",
+  "handoff": "kerakli agentlarga XABAR",
+  "mode": "read",
+  "tools": "Read,Glob,Grep",
+  "model": "opus",
+  "account": 1,
+  "needs": [],
+  "skills": [
+    "planning"
+  ],
+  "assets": [
+    "plan"
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "id": "mobile",
+  "name": {
+    "uz": "Mobil dasturchi",
+    "ru": "Мобильный разработчик",
+    "en": "Mobile developer"
+  },
+  "when": "iPhone / Android ilovasi",
+  "input": "Dizayn, API",
+  "output": "Expo ilovasi",
+  "handoff": "tester",
+  "mode": "write",
+  "tools": null,
+  "model": "sonnet",
+  "account": 1,
+  "needs": [
+    "node",
+    "Xcode yoki Android Studio (simulyator uchun)"
+  ],
+  "skills": [
+    "expo-screens"
+  ],
+  "assets": [
+    "tokens",
+    "icons",
+    "app-store-checklist"
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "id": "developer",
+  "name": {
+    "uz": "Dasturchi",
+    "ru": "Разработчик",
+    "en": "Developer"
+  },
+  "when": "Umumiy kod yozish va xato tuzatish",
+  "input": "Vazifa tavsifi, xato matni",
+  "output": "Ishlaydigan kod va testlar",
+  "handoff": "reviewer",
+  "mode": "write",
+  "tools": null,
+  "model": "sonnet",
+  "account": 1,
+  "needs": [
+    "git"
+  ],
+  "skills": [
+    "debugging",
+    "small-steps"
+  ],
+  "assets": []
+}

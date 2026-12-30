@@ -1,0 +1,25 @@
+{
+  "id": "tester",
+  "name": {
+    "uz": "Tester (QA)",
+    "ru": "Тестировщик",
+    "en": "QA tester"
+  },
+  "when": "Funksiya tayyor bo‘lganda",
+  "input": "Talablar, ishga tushirish buyrug‘i",
+  "output": "Testlar va xato hisobotlari",
+  "handoff": "developer",
+  "mode": "write",
+  "tools": null,
+  "model": "sonnet",
+  "account": 1,
+  "needs": [
+    "node yoki python"
+  ],
+  "skills": [
+    "test-plan"
+  ],
+  "assets": [
+    "bug-report"
+  ]
+}

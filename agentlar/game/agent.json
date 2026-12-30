@@ -1,0 +1,26 @@
+{
+  "id": "game",
+  "name": {
+    "uz": "O‘yin dasturchisi",
+    "ru": "Разработчик игр",
+    "en": "Game developer"
+  },
+  "when": "Brauzer yoki Unity o‘yini",
+  "input": "O‘yin g‘oyasi, boshqaruv",
+  "output": "O‘ynaladigan versiya",
+  "handoff": "3d-artist, tester",
+  "mode": "write",
+  "tools": null,
+  "model": "opus",
+  "account": 1,
+  "needs": [
+    "node (web) yoki Unity"
+  ],
+  "skills": [
+    "game-loop"
+  ],
+  "assets": [
+    "game-design",
+    "asset-licenses"
+  ]
+}

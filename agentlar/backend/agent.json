@@ -1,0 +1,26 @@
+{
+  "id": "backend",
+  "name": {
+    "uz": "Backend",
+    "ru": "Бэкенд",
+    "en": "Backend"
+  },
+  "when": "Server, API, ma’lumotlar bazasi",
+  "input": "Ma’lumot modeli, ekranlar talabi",
+  "output": "API, migratsiyalar, testlar",
+  "handoff": "frontend, security",
+  "mode": "write",
+  "tools": null,
+  "model": "sonnet",
+  "account": 1,
+  "needs": [
+    "node yoki python"
+  ],
+  "skills": [
+    "api-design",
+    "database"
+  ],
+  "assets": [
+    "api-contract"
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "name": "agentum-frontend",
+  "version": "1.0.0",
+  "description": "Frontend agent for Agentum",
+  "author": {
+    "name": "Agentum"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "agentum-docs",
+  "version": "1.0.0",
+  "description": "Docs writer agent for Agentum",
+  "author": {
+    "name": "Agentum"
+  }
+}

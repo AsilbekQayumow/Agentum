@@ -1,0 +1,8 @@
+node_modules/
+tayyor/
+_eski/
+*.zip
+agentum.json
+*maxfiy*
+.env*
+.DS_Store

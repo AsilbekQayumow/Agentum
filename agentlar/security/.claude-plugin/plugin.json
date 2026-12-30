@@ -1,0 +1,8 @@
+{
+  "name": "agentum-security",
+  "version": "1.0.0",
+  "description": "Security reviewer agent for Agentum",
+  "author": {
+    "name": "Agentum"
+  }
+}

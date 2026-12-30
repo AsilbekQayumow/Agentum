@@ -1,0 +1,30 @@
+#!/usr/bin/env node
+// Sinov uchun Claude Code o'rnini bosuvchi: stream-json chiqaradi, PreToolUse HTTP hook'ga amal qiladi
+const fs=require('fs'),path=require('path'),{execSync}=require('child_process'),cr=require('crypto');
+const a=process.argv.slice(2);
+if(a[0]==='--version'){console.log('2.1.358 (Claude Code)');process.exit()}
+if(a[0]==='auth'){console.log(JSON.stringify({loggedIn:true,email:process.env.CLAUDE_CONFIG_DIR?'ikkinchi@example.com':'birinchi@example.com'}));process.exit()}
+const opt=(n)=>a.find(x=>x.startsWith(n+'='))?.slice(n.length+1);const sys=opt('--append-system-prompt');const sid=opt('--resume')||cr.randomUUID();
+const h=JSON.parse(a[a.indexOf('--settings')+1]).hooks.PreToolUse[0].hooks[0];const slow=+process.env.SEKIN||0;const W=(ms)=>new Promise(r=>setTimeout(r,ms));
+const out=(o)=>console.log(JSON.stringify({session_id:sid,...o}));const say=(t)=>out({type:'assistant',message:{content:[{type:'text',text:t}]}});
+async function tool(name,input){await W(slow);out({type:'assistant',message:{content:[{type:'tool_use',name,input}]}});
+ const r=await fetch(h.url,{method:'POST',headers:{'content-type':'application/json',Authorization:h.headers.Authorization.replace('$AB_TOKEN',process.env.AB_TOKEN)},body:JSON.stringify({hook_event_name:'PreToolUse',tool_name:name,tool_input:input,cwd:process.cwd()})});
+ if((await r.json()).hookSpecificOutput.permissionDecision!=='allow')return false;
+ if(name==='Write'){fs.mkdirSync(path.dirname(input.file_path),{recursive:true});fs.writeFileSync(input.file_path,input.content)}if(name==='Bash')execSync(input.command);return true}
+(async()=>{const p=fs.readFileSync(0,'utf8');out({type:'system',subtype:'init'});let res='ok';await W(slow);
+out({type:'rate_limit_event',rate_limit_info:{status:'allowed',resetsAt:Math.floor(Date.now()/1000)+7200,rateLimitType:'five_hour',utilization:process.env.CLAUDE_CONFIG_DIR?0.28:0.62}});
+if(process.env.ARGLOG)fs.appendFileSync(process.env.ARGLOG,JSON.stringify(a)+'\n');
+if(p.includes('LIMIT')&&!fs.existsSync(process.env.HOME+'/limit-ochildi')){out({type:'rate_limit_event',rate_limit_info:{status:'rejected',resetsAt:Math.floor(Date.now()/1000)+3600}});out({type:'result',is_error:true,result:'usage limit'});return}
+if(p.includes('limiti tiklandi')||p.startsWith('Limit tugagani'))out({type:'rate_limit_event',rate_limit_info:{status:'allowed'}});
+if(p.includes('OSIL')){for(let i=0;i<200;i++){out({type:'assistant',message:{id:'m'+i,usage:{output_tokens:100},content:[{type:'text',text:'o‘ylayapman'}]}});await W(30)}}
+if(p.includes('TUNGI')&&!sys.includes('tekshiruvchisan')){res='';for(const c of ['npm install x','git push','npm test'])res+=c+':'+(await tool('Bash',{command:c}))+' '}
+if(sys.includes('tekshiruvchisan')){if(p.startsWith('Kengash savoli'))res='Sodda.\nTANLOV: 2';else if(p.startsWith('Maqsad'))res='[{"agent":"a","title":"Qidiruv qo‘sh"},{"agent":"b","title":"Ranglarni yangila","after":1}]';else if(p.includes('YIQIL')&&!p.includes('uslub.css'))res='Yomon.\nSABOQ: Formada telefon raqami doim tekshirilsin\nXULOSA: TUZATISH';
+ else if(p.startsWith('Vazifa'))res=p.includes('tuzatildi')||p.includes('uslub')?'Hammasi joyida.\nXULOSA: TAYYOR':'Telefon raqami tekshirilmayapti.\nXULOSA: TUZATISH';else res='Loyihani ko‘rib chiqdim.'}
+else if(p.startsWith('Savol:'))res=sys.includes('Eng sodda')?'Tayyor uslublar bilan sodda yechim.':'Kichik modul yozamiz, sinash oson.';
+else if(p.includes('ESLA'))res='Bajardim.\nESLAB QOL: Tugma klassi btn-primary\nXABAR Dizayner: klass nomi btn-primary';
+else if(p.includes('SAVOL'))res='Bu javob.';
+else if(p.startsWith('Tekshiruvchi')){await tool('Bash',{command:'echo tuzatildi >> natija.txt'});res='Telefon raqami tekshiruvi qo‘shildi.'}
+else{const d=sys.includes('dizaynersan');say(d?'Ranglar va tugmalarni yangilayapman.':'Avval formani yarataman, keyin kiritilgan ma’lumotni tekshiraman.');
+ await tool('Write',{file_path:process.cwd()+(d?'/uslub.css':'/src/forma.js'),content:d?'.tugma {\n  min-height: 44px;\n  padding: 0 16px;\n}\n':'export function forma(malumot) {\n  if (!malumot.ism) return "Ism kiriting";\n  return null;\n}\n'+(/YIQIL|TUNGI|LIMIT/.test(p)?'// '+sid+'\n':'')});
+ await tool('Bash',{command:'echo sinov > natija.txt'});res=d?'Uslub tayyor. Tugmalar telefonda ham qulay bosiladi.':'Forma tayyor. Bo‘sh maydonlar tekshiriladi.'}
+await W(slow);say(res);out({type:'result',subtype:'success',is_error:false,result:res,usage:{output_tokens:900+res.length*20}});})();

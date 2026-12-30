@@ -1,0 +1,8 @@
+{
+  "name": "agentum-tester",
+  "version": "1.0.0",
+  "description": "QA tester agent for Agentum",
+  "author": {
+    "name": "Agentum"
+  }
+}

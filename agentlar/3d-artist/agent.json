@@ -1,0 +1,25 @@
+{
+  "id": "3d-artist",
+  "name": {
+    "uz": "3D modelchi",
+    "ru": "3D-художник",
+    "en": "3D artist"
+  },
+  "when": "Model, sahna, o‘yin assetlari",
+  "input": "Tavsif, o‘lcham, rasm",
+  "output": ".blend / .glb va render",
+  "handoff": "game",
+  "mode": "write",
+  "tools": null,
+  "model": "opus",
+  "account": 1,
+  "needs": [
+    "Blender"
+  ],
+  "skills": [
+    "blender-scripting"
+  ],
+  "assets": [
+    "asset-licenses"
+  ]
+}
