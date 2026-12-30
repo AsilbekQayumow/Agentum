@@ -11,10 +11,11 @@ const { Browser } = require('./brauzer');
 const { Phone } = require('./telefon');
 const update = require('./yangilash');
 const { Account } = require('./hisob');
+const { Cloud } = require('./bulut');
 const i18n = require('./i18n');
 const L = (s) => i18n.T(s, first?.settings.lang || 'en');
 
-let win, tray, first, cur, timer, blocker = null, tg = null, tgState = 'ochiq', tgCode = '', tgName = '', tgStart = false, browser, night, phone = null, account, told = '', upd = { state: '' };
+let win, tray, first, cur, timer, blocker = null, tg = null, tgState = 'ochiq', tgCode = '', tgName = '', tgStart = false, browser, night, phone = null, cloud, account, told = '', upd = { state: '' };
 const cores = new Map(); // loyiha papkasi -> Core
 const file = (n) => path.join(app.getPath('userData'), n);
 const read = (n, d) => { try { return JSON.parse(fs.readFileSync(file(n), 'utf8')); } catch { return d; } };
@@ -30,7 +31,7 @@ const packs = path.join(__dirname, 'agentlar').replace(`app.asar${path.sep}`, `a
 const waiting = (c) => c.perms.size + (c.project ? c.project.tasks.filter((t) => t.status === 'tayyor' && !c.busy[t.agent]).length : 0);
 
 function snapshot() {
-  return { ...(cur || first).snapshot(), telegram: { state: tgState, code: tgCode, name: tgName, start: tgStart }, account: account.view(), cloudState: (cur || first).cloud || '', version: app.getVersion(), update: upd, phone: phone?.view() || null, web: browser?.state() || null, night: night?.view() || null, nightCore: night?.on?.core.project.root,
+  return { ...(cur || first).snapshot(), telegram: { state: tgState, code: tgCode, name: tgName, start: tgStart }, account: account.view(), cloudState: (cur || first).cloud || '', version: app.getVersion(), update: upd, phone: phone?.view() || null, cloud: cloud?.view() || null, web: browser?.state() || null, night: night?.view() || null, nightCore: night?.on?.core.project.root,
     projects: all().map((c) => ({ root: c.project.root, name: path.basename(c.project.root), need: waiting(c), busy: Object.values(c.busy).some(Boolean) })) };
 }
 function push() {
@@ -39,7 +40,7 @@ function push() {
   const n = all().reduce((s, c) => s + waiting(c), 0);
   tray?.setTitle(n ? ` ${n}` : ''); app.dock?.setBadge(n ? String(n) : '');
   // Ish ketayotganda yoki jadval bo'lsa, Mac uxlab qolmasin
-  const awake = night?.on || first.settings.away || phone?.streams.size || all().some((c) => Object.values(c.busy).some(Boolean) || c.project.tasks.some((t) => t.status === 'kutmoqda' && t.startAt));
+  const awake = night?.on || first.settings.away || phone?.streams.size || cloud?.on || all().some((c) => Object.values(c.busy).some(Boolean) || c.project.tasks.some((t) => t.status === 'kutmoqda' && t.startAt));
   if (awake && blocker == null) blocker = powerSaveBlocker.start('prevent-app-suspension');
   if (!awake && blocker != null) { powerSaveBlocker.stop(blocker); blocker = null; }
 }
@@ -94,7 +95,7 @@ function phoneState() {
     projects: all().map((x, i) => ({ id: String(i), name: path.basename(x.project.root), need: waiting(x) > 0, cur: x === cur })) };
 }
 async function phoneCall(name, a) {
-  if (name === 'ping') return 1;
+  if (name === 'ping' || name === 'hi') return 1;
   if (name === 'update') { doUpdate().catch(() => {}); return; }
   if (name === 'switch') { const c = all()[+a[0]]; if (c) { cur = c; refresh(); } return; }
   if (name === 'answer') { const c = all().find((x) => x.perms.has(a[0])); if (!c) throw new Error('Eskirgan so‘rov'); if (c.perms.get(a[0]).danger && a[1] !== 'rad') throw new Error('Ruxsatni faqat Mac’da berasiz.'); return c.answer(a[0], a[1] === 'bir' ? 'bir' : 'rad'); }
@@ -145,9 +146,10 @@ function wire() {
   on('account', async (op, ...a) => {
     if (op === 'signIn' || op === 'signUp') { await account[op](...a); all().forEach((c) => account.sync(c, true).catch(() => {})); return; }
     if (op === 'signInWith') { await account.signInWith(a[0]); show(); linkTelegram(); all().forEach((c) => account.sync(c, true).catch(() => {})); return; } if (op === 'cancel') return account.cancel?.();
-    if (op === 'reset') return account.reset(a[0]); if (op === 'signOut') return account.signOut(); if (op === 'remove') { await account.remove(a[0]); all().forEach((c) => { c.project.owner = null; c.cloud = ''; c.changed(); }); return; }
+    if (op === 'reset') return account.reset(a[0]); if (op === 'signOut') { if (cloud.on) { await cloud.drop().catch(() => {}); cloud.active = 0; cloud.asking = []; } return account.signOut(); } if (op === 'remove') { if (cloud.on) cloud.set(false); await cloud.drop().catch(() => {}); await account.remove(a[0]); all().forEach((c) => { c.project.owner = null; c.cloud = ''; c.changed(); }); return; }
     if (op === 'sync') { await account.sync(need(), true); return; } if (['projects', 'chat', 'forget'].includes(op)) return account[op](a[0]);
   });
+  on('cloud', (op, id) => { if (op === 'on' && !account.user) throw new Error('Avval akkauntga kiring.'); if (op === 'on' || op === 'off') return cloud.set(op === 'on'); if (op === 'allow' || op === 'deny') return cloud.allow(id, op === 'allow'); if (op === 'remove') return cloud.remove(id); });
   on('checkUpdate', () => checkUpdate(true)); on('update', doUpdate);
   on('exec', (k, c, t) => { const p = need().exec(k, c, t); return Promise.race([p.then(() => null), new Promise((r) => setTimeout(r, 50))]); });
   on('answer', (id, v) => all().find((c) => c.perms.has(id))?.answer(id, v));
@@ -200,7 +202,9 @@ else app.whenReady().then(async () => {
   let kept = null; const f = 'akkaunt.json';
   account = new Account({ config: process.env.AB_FB ? { apiKey: 'demo', projectId: process.env.AB_FB, google: true, telegram: 'http://127.0.0.1:9' } : require('./hisob.json'), auth: process.env.AB_FB && 'http://127.0.0.1:9099', db: process.env.AB_FB && 'http://127.0.0.1:8085', open: (u) => (process.env.AB_FB ? fs.writeFileSync(file('havola.txt'), u) : shell.openExternal(u)), lang: () => first.settings.lang, changed: () => refresh(),
     store: { get: () => { try { const s = read(f); return s ? { user: s.user, refresh: safeStorage.decryptString(Buffer.from(s.refresh, 'base64')) } : kept; } catch { return kept; } }, set: (v) => { kept = v; if (!v) return fs.rmSync(file(f), { force: true }); if (safeStorage.isEncryptionAvailable()) write(f, { user: v.user, refresh: safeStorage.encryptString(v.refresh).toString('base64') }); } } });
-  first = makeCore(); wire(); const back = update.opened(updDir());
+  first = makeCore(); wire();
+  cloud = new Cloud({ account, store: read('bulut.json', {}), save: (v) => write('bulut.json', v), state: phoneState, call: phoneCall, name: require('os').hostname().replace(/\.local$/, ''), changed: refresh, ...(process.env.AB_FB ? { fast: 300, slow: 600 } : {}) });
+  cloud.onAsk = (d) => { if (win.isFocused() || !Notification.isSupported()) return; const x = new Notification({ title: L('Yangi telefon ulanmoqchi'), body: `${d.name}: ${d.code}` }); x.on('click', () => show()); x.show(); }; const back = update.opened(updDir());
   win = new BrowserWindow({
     width: 1360, height: 860, minWidth: 940, minHeight: 620, title: 'Agentum', show: false,
     titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 12, y: 20 }, backgroundColor: nativeTheme.shouldUseDarkColors ? '#1c1b23' : '#ffffff',
@@ -228,4 +232,4 @@ else app.whenReady().then(async () => {
 app.on('second-instance', () => show());
 app.on('activate', () => show());
 app.on('window-all-closed', () => app.quit());
-app.on('before-quit', () => { tg?.stop(); phone?.stop(); browser?.close(); if (bye) clearTimeout(bye.t); all().forEach((c) => c.close()); });
+app.on('before-quit', () => { tg?.stop(); cloud?.stop(); phone?.stop(); browser?.close(); if (bye) clearTimeout(bye.t); all().forEach((c) => c.close()); });

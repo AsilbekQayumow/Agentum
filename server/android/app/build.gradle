@@ -1,0 +1,11 @@
+// Agentum telefon ilovasi: agentum-uz.web.app/app sahifasini to'liq ekranda ochadi (Trusted Web Activity)
+plugins { id 'com.android.application' }
+android {
+  namespace 'uz.agentum.app'
+  compileSdk 35
+  defaultConfig { applicationId 'uz.agentum.app'; minSdk 23; targetSdk 35; versionCode 10400; versionName '1.4.0' }
+  signingConfigs { release { storeFile file(System.getenv('KALIT') ?: 'yoq.jks'); storePassword System.getenv('PAROL'); keyAlias 'agentum'; keyPassword System.getenv('PAROL') } }
+  buildTypes { release { minifyEnabled true; shrinkResources true; proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'); signingConfig signingConfigs.release } }
+  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0' }

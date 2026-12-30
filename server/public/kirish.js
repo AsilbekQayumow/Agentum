@@ -4,8 +4,9 @@ const L = { en: ['Continue with', 'Your browser will return you to the app.', 'O
 const load = (src) => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error(src)); document.head.append(s); });
 const back = (token) => { location.replace(`http://127.0.0.1:${port}/#${new URLSearchParams({ state, p: how, token })}`); };
 const fail = (e) => { console.error(e); $('p').textContent = L[3]; $('b').disabled = false; };
-if (L && port > 1023 && port < 65536 && /^[A-Za-z0-9_-]{32,64}$/.test(state) && (how === 'google' || (how === 'telegram' && AGENTUM.telegram))) (async () => {
-  $('h').textContent = L[4]; $('p').textContent = L[1]; $('b').textContent = `${L[0]} ${how === 'google' ? 'Google' : 'Telegram'}`; let go;
+if (!how) location.replace('/app/');
+else if (L && port > 1023 && port < 65536 && /^[A-Za-z0-9_-]{32,64}$/.test(state) && (how === 'google' || (how === 'telegram' && AGENTUM.telegram))) (async () => {
+  $('h').textContent = L[4]; $('p').textContent = L[1]; $('b').innerHTML = `${LOGO[how]}<span>${L[0]} ${how === 'google' ? 'Google' : 'Telegram'}</span>`; let go;
   if (how === 'google') {
     for (const f of ['12.6.0/firebase-app-compat.js', '12.6.0/firebase-auth-compat.js', 'init.js']) await load(`/__/firebase/${f}`);
     await firebase.auth().setPersistence('none');

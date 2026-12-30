@@ -1,13 +1,60 @@
 {
-  "firestore": { "rules": "firestore.rules" },
-  "hosting": {
-    "public": "public",
-    "ignore": ["firebase.json", "**/.*"],
-    "headers": [{ "source": "**", "headers": [
-      { "key": "Referrer-Policy", "value": "no-referrer" },
-      { "key": "X-Frame-Options", "value": "DENY" },
-      { "key": "X-Content-Type-Options", "value": "nosniff" }
-    ] }]
+  "firestore": {
+    "database": "(default)",
+    "location": "eur3",
+    "rules": "firestore.rules"
   },
-  "emulators": { "auth": { "port": 9099 }, "firestore": { "port": 8085 }, "ui": { "enabled": false } }
+  "auth": {
+    "providers": {
+      "emailPassword": true,
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "Agentum",
+        "supportEmail": "SIZNING@EMAIL",
+        "authorizedRedirectUris": [
+          "https://agentum-uz.web.app/__/auth/handler"
+        ]
+      }
+    }
+  },
+  "hosting": {
+    "site": "agentum-uz",
+    "public": "public",
+    "ignore": [
+      "firebase.json"
+    ],
+    "headers": [
+      {
+        "source": "**",
+        "headers": [
+          {
+            "key": "Referrer-Policy",
+            "value": "strict-origin-when-cross-origin"
+          },
+          {
+            "key": "X-Frame-Options",
+            "value": "SAMEORIGIN"
+          },
+          {
+            "key": "X-Content-Type-Options",
+            "value": "nosniff"
+          },
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      }
+    ]
+  },
+  "emulators": {
+    "auth": {
+      "port": 9099
+    },
+    "firestore": {
+      "port": 8085
+    },
+    "ui": {
+      "enabled": false
+    }
+  }
 }

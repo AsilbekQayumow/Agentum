@@ -1,0 +1,59 @@
+// Telefonni internet orqali ulash. Telefon buyruqlarni akkaunt ostidagi Firestore'ga yozadi, Mac ularni o'qib bajaradi.
+// Akkaunt o'g'irlansa ham yetarli emas: har bir telefon kaliti Mac'da bir marta tasdiqlanadi va har buyruq shu kalit bilan imzolanadi.
+const crypto = require('crypto');
+const FAST = 2500, SLOW = 15000, FRESH = 120000;
+const thumb = (jwk) => crypto.createHash('sha256').update(JSON.stringify({ crv: jwk.crv, kty: jwk.kty, x: jwk.x, y: jwk.y })).digest();
+const deviceId = (jwk) => thumb(jwk).toString('hex').slice(0, 24);
+const pairCode = (jwk) => String(thumb(jwk).readUInt32BE(24) % 1000000).padStart(6, '0');
+function verify(jwk, body, sig) {
+  try { const { kty, crv, x, y } = jwk; if (kty !== 'EC' || crv !== 'P-256') return false; return crypto.verify('sha256', Buffer.from(body), { key: crypto.createPublicKey({ key: { kty, crv, x, y }, format: 'jwk' }), dsaEncoding: 'ieee-p1363' }, Buffer.from(sig, 'base64')); } catch { return false; }
+}
+
+class Cloud {
+  // store: {id, on, devices}; state(): telefonga holat; call(nom, args): ruxsat etilgan amal
+  constructor({ account, store, save, state, call, name = 'Mac', changed = () => {}, fast = FAST, slow = SLOW }) {
+    Object.assign(this, { account, save, state, call, name, changed, fast, slow }); this.id = store.id || crypto.randomBytes(8).toString('hex'); this.on = !!store.on; this.devices = store.devices || []; this.asking = []; this.done = new Map(); this.answers = []; this.active = 0; this.error = '';
+    if (!store.id) this.keep(); if (this.on) this.loop();
+  }
+  keep() { this.save({ id: this.id, on: this.on, devices: this.devices }); }
+  view() { return { on: this.on, error: this.error, active: Date.now() < this.active, devices: this.devices.map(({ id, name, at }) => ({ id, name, at })), asking: this.asking.map(({ id, name, code }) => ({ id, name, code })) }; }
+  set(on) { this.on = !!on; this.keep(); if (on) this.loop(); else { clearTimeout(this.timer); this.asking = []; this.active = 0; if (this.account.user) this.drop().catch(() => {}); } this.changed(); }
+  allow(id, yes) { const d = this.asking.find((x) => x.id === id); this.asking = this.asking.filter((x) => x.id !== id); if (d && yes) { this.devices = [...this.devices.filter((x) => x.id !== id), { id, name: d.name, key: d.key, uid: this.account.user.uid, at: Date.now() }].slice(-8); this.keep(); this.active = Date.now() + 90000; this.sent = ''; this.push(); } else if (d) (this.no ||= new Set()).add(id); this.changed(); }
+  remove(id) { this.devices = this.devices.filter((d) => d.id !== id); this.keep(); this.sent = ''; this.push(); this.changed(); }
+  async raw(path, o = {}) {
+    const t = await this.account.token(), r = await fetch(`${this.account.db}${path}`, { ...o, headers: { authorization: `Bearer ${t}`, 'content-type': 'application/json' }, signal: AbortSignal.timeout(20000) });
+    if (r.status === 404) return null; const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(r.status === 429 ? 'Serverning kunlik bepul limiti tugadi.' : `Server xatosi: ${r.status}`); return j;
+  }
+  me() { return `/users/${this.account.user.uid}`; }
+  drop() { return this.raw(`${this.me()}/live/${this.id}`, { method: 'DELETE' }); }
+  loop() { clearTimeout(this.timer); if (!this.on) return; this.timer = setTimeout(async () => { if (this.account.user) try { await this.poll(); this.error = ''; } catch (e) { if (this.error !== e.message) { this.error = e.message; this.changed(); } } this.loop(); }, this.first ? (Date.now() < this.active ? this.fast : this.slow) : 0); this.first = true; }
+  async poll() {
+    if (Date.now() - (this.beat || 0) > 5 * 60000) { this.beat = Date.now(); this.sent = ''; await this.push(true); }
+    const l = await this.raw(`${this.me()}:runQuery`, { method: 'POST', body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'cmd' }], where: { fieldFilter: { field: { fieldPath: 'to' }, op: 'EQUAL', value: { stringValue: this.id } } }, limit: 20 } }) });
+    for (const { document: d } of (Array.isArray(l) ? l : []).filter((x) => x.document)) {
+      await this.raw(`/${d.name.split('/documents/')[1]}`, { method: 'DELETE' });
+      const f = Object.fromEntries(Object.entries(d.fields || {}).map(([k, v]) => [k, v.stringValue || ''])); await this.take(f).catch(() => {});
+    }
+    if (Date.now() < this.active) await this.push();
+  }
+  async take({ body, sig, key }) {
+    let b, k; try { b = JSON.parse(body); k = JSON.parse(key); } catch { return; }
+    // Eski yoki takrorlangan buyruq bajarilmaydi
+    if (b.mac !== this.id || !b.id || !(Math.abs(Date.now() - b.at) < FRESH) || this.done.has(b.id) || !verify(k, body, sig)) return;
+    this.done.set(b.id, Date.now()); for (const [i, t] of this.done) if (Date.now() - t > FRESH * 3) this.done.delete(i);
+    const id = deviceId(k), d = this.devices.find((x) => x.id === id && x.uid === this.account.user.uid);
+    if (!d) { if (!this.no?.has(id) && !this.asking.some((x) => x.id === id) && this.asking.length < 3) { this.asking.push({ id, name: String(b.device || 'Telefon').slice(0, 40), code: pairCode(k), key: { kty: k.kty, crv: k.crv, x: k.x, y: k.y } }); this.onAsk?.(this.asking.at(-1)); this.changed(); } return; }
+    if (Date.now() >= this.active) this.sent = ''; this.active = Date.now() + 90000; if (b.name === 'hi') return; if (b.name === 'bye') { this.active = 0; return; }
+    let r; try { r = { ok: true, value: (await this.call(String(b.name), Array.isArray(b.args) ? b.args : [])) ?? null }; } catch (e) { r = { error: e.message }; }
+    this.answers = [...this.answers, { id: b.id, ...r }].slice(-12); this.sent = ''; await this.push();
+  }
+  // Holat faqat telefon ochiq turganda va o'zgarganda yuboriladi
+  async push(idle) {
+    if (!this.on || !this.account.user) return; const live = Date.now() < this.active; if (!live && !idle) return;
+    let s = live ? this.state() : null, t = JSON.stringify(s); for (let n = 30; s && Buffer.byteLength(t) > 800000 && n > 2; n = Math.floor(n / 2)) { s = { ...s, log: Object.fromEntries(Object.entries(s.log).map(([k, v]) => [k, v.slice(-n)])) }; t = JSON.stringify(s); }
+    const f = { name: this.name, state: live ? t : '', answers: JSON.stringify(this.answers), devices: JSON.stringify(this.devices.map((d) => d.id)) }, sum = JSON.stringify(f); if (sum === this.sent) return; this.sent = sum;
+    await this.raw(`${this.me()}/live/${this.id}`, { method: 'PATCH', body: JSON.stringify({ fields: { ...Object.fromEntries(Object.entries(f).map(([k, v]) => [k, { stringValue: v }])), at: { integerValue: String(Date.now()) } } }) });
+  }
+  stop() { clearTimeout(this.timer); this.on = false; }
+}
+module.exports = { Cloud, verify, deviceId, pairCode };

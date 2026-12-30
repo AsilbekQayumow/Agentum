@@ -10,3 +10,8 @@ agentum.json
 *firebase-adminsdk*.json
 .wrangler/
 .firebase/
+
+*.jks
+*.apk
+*parol*
+server/public/app/

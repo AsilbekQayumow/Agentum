@@ -70,3 +70,4 @@ dialog{width:min(540px,90vw);margin:120px auto auto;padding:8px;border:1px solid
 @keyframes rise{from{opacity:0;transform:translateY(8px)}}@keyframes twinkle{50%{transform:scale(.55) rotate(45deg);opacity:.5}}@keyframes dash{to{stroke-dashoffset:-11}}@keyframes arrive{from{transform:scale(0) rotate(-90deg)}}
 .or{text-align:center;color:var(--mute);font-size:13px}
 .auth>.btn.alt{background:var(--panel);border:1px solid var(--line)}.auth>.btn.alt:hover:not(:disabled){background:var(--panel);border-color:var(--acc)}
+#notice .ask{border:1px solid var(--sig);box-shadow:0 12px 34px rgba(27,25,38,.16);max-width:440px}.lg{display:flex;align-items:center;gap:10px}.btn svg{flex:none}

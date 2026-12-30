@@ -1,0 +1,5 @@
+<resources>
+  <color name="panel">#ffffff</color><color name="panel_dark">#1c1b23</color><color name="bg">#7215FC</color>
+  <string name="asset_statements" translatable="false">[{\"relation\":[\"delegate_permission/common.handle_all_urls\"],\"target\":{\"namespace\":\"web\",\"site\":\"https://agentum-uz.web.app\"}}]</string>
+  <style name="Launch" parent="android:Theme.Material.Light.NoActionBar"><item name="android:windowBackground">@color/bg</item><item name="android:statusBarColor">@color/bg</item><item name="android:navigationBarColor">@color/bg</item></style>
+</resources>

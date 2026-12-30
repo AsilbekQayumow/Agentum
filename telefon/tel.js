@@ -5,7 +5,8 @@ let S = null, tab = 'team', agent = null, live = false, es, last = {}, sure = ''
 const drafts = {};
 async function post(url, o) { try { const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(o) }); return await r.json(); } catch { return { error: 'Mac bilan aloqa yo‘q.' }; } }
 let tt; const toast = (t) => { $('#toast').textContent = T(t); $('#toast').classList.add('on'); clearTimeout(tt); tt = setTimeout(() => $('#toast').classList.remove('on'), 4000); };
-async function act(name, ...args) { const r = await post('/api/call', { name, args }); if (r.error) toast(r.error); return r; }
+const CLOUD = typeof BULUT !== 'undefined'; // internet orqali yoki shu Wi-Fi'dagi Mac'dan
+async function act(name, ...args) { const r = CLOUD ? await BULUT.call(name, args) : await post('/api/call', { name, args }); if (r.error) toast(r.error); return r; }
 const put = (el, h) => { if (last[el.id] !== h) { last[el.id] = h; el.innerHTML = h; return true; } };
 const name = (id) => T(S.agents[id]?.name || '—'), iconOf = (id) => PACK[S.agents[id]?.pack] || 'bot';
 const ib = (icon, label, o = '', cls = '') => `<button class="ib ${cls}" aria-label="${esc(T(label))}" ${o}>${ic(icon, 21)}</button>`;
@@ -39,13 +40,13 @@ function tasks() {
   ${plan.length ? `<section class="card"><b>${T('Reja tayyor')}</b><ol>${plan.map((t) => `<li class="msg">${esc(t.title)}<br><span class="mute">${name(t.agent)}</span></li>`).join('')}</ol><div class="acts">${btn('Tasdiqlash va boshlash', 'data-do="approvePlan"')}${btn('Rad etish', 'data-do="rejectPlan"', 'alt')}</div></section>` : ''}
   <div>${rest.map((t) => `<div class="row">${ic(iconOf(t.agent), 21)}<div><b>${esc(t.title.split('\n')[0].slice(0, 120))}</b><small class="${t.status === 'toxtadi' ? 'sig' : ''}">${name(t.agent)}: ${T(LABEL[t.status] || t.status)}</small></div>${t.status === 'kutmoqda' ? ib('play', 'Boshlash', `data-do="start" data-a="${t.id}"`) : t.status === 'saqlandi' ? ib('eye', 'Ko‘rib chiqish', `data-do="unpark" data-a="${t.id}"`) : ''}</div>`).join('') || `<p class="mute">${T('Hali vazifa yo‘q.')}</p>`}</div>`;
 }
+const bare = (html) => { put($('#top'), ''); $('#top').hidden = true; $('#composer').hidden = true; $('#tabs').hidden = true; put($('#notice'), ''); put($('#view'), html); };
 function pairing(err) {
-  put($('#top'), ''); $('#top').hidden = true; $('#composer').hidden = true; $('#tabs').hidden = true; put($('#notice'), '');
-  put($('#view'), `<span class="mark"><img src="/body.png" alt=""><img src="/star.png" alt=""></span><h1>${T('Agentum’ni ulang')}</h1><p class="mute">${T('Mac’dagi Agentum’da Sozlamalar → Qurilmalar bo‘limini oching va u yerdagi kodni kiriting.')}</p><form class="pair" data-form="pair"><input name="code" autocapitalize="none" autocomplete="off" autocorrect="off" aria-label="${T('Kod')}" placeholder="${T('Kod')}">${err ? `<p class="sig">${esc(T(err))}</p>` : ''}<button class="btn">${T('Ulash')}</button></form>`);
+  bare(`<span class="mark"><img src="/body.png" alt=""><img src="/star.png" alt=""></span><h1>${T('Agentum’ni ulang')}</h1><p class="mute">${T('Mac’dagi Agentum’da Sozlamalar → Qurilmalar bo‘limini oching va u yerdagi kodni kiriting.')}</p><form class="pair" data-form="pair"><input name="code" autocapitalize="none" autocomplete="off" autocorrect="off" aria-label="${T('Kod')}" placeholder="${T('Kod')}">${err ? `<p class="sig">${esc(T(err))}</p>` : ''}<button class="btn">${T('Ulash')}</button></form>`);
 }
 function sheet() {
   const a = S.account, u = S.update, d = $('#sheet');
-  d.innerHTML = `${a ? `<div class="row"><span class="face">${esc((a.name || a.email)[0].toUpperCase())}</span><div><b>${esc(a.name || a.email)}</b><small>${esc(a.email)}</small></div></div>` : ''}${S.projects.map((p) => `<button class="row" data-do="switch" data-a="${esc(p.id)}">${ic('folder', 21)}<div><b>${esc(p.name)}</b></div>${p.cur ? `<span class="st">${ic('check', 19)}</span>` : p.need ? `<span class="st need">${ic('star', 13)}</span>` : ''}</button>`).join('')}<div class="row">${ic('download', 21)}<div><b>Agentum ${esc(S.version)}</b><small>${u.state === 'bor' ? `${esc(u.version)} ${T('chiqdi')}` : T('Mac bilan bir xil versiya')}</small></div>${u.state === 'bor' ? btn('Yangilash', 'data-do="update"') : ''}</div>`; d.showModal();
+  d.innerHTML = `${a ? `<div class="row"><span class="face">${esc((a.name || a.email)[0].toUpperCase())}</span><div><b>${esc(a.name || a.email)}</b><small>${esc(a.email)}</small></div></div>` : ''}${S.projects.map((p) => `<button class="row" data-do="switch" data-a="${esc(p.id)}">${ic('folder', 21)}<div><b>${esc(p.name)}</b></div>${p.cur ? `<span class="st">${ic('check', 19)}</span>` : p.need ? `<span class="st need">${ic('star', 13)}</span>` : ''}</button>`).join('')}<div class="row">${ic('download', 21)}<div><b>Agentum ${esc(S.version)}</b><small>${u.state === 'bor' ? `${esc(u.version)} ${T('chiqdi')}` : T('Mac bilan bir xil versiya')}</small></div>${u.state === 'bor' ? btn('Yangilash', 'data-do="update"') : ''}</div>${CLOUD ? `${BULUT.many() ? `<button class="row" data-macs>${ic('monitor', 21)}<div><b>${T('Boshqa Mac')}</b></div></button>` : ''}<button class="row" data-out>${ic('log-out', 21)}<div><b>${T('Chiqish')}</b></div></button>` : ''}`; d.showModal();
 }
 function render() {
   if (!S) return; LANG = S.lang; document.documentElement.lang = LANG; if (agent && !S.agents[agent]) agent = null;
@@ -53,7 +54,7 @@ function render() {
   $('#top').hidden = false; $('#top').className = agent ? 'in' : '';
   put($('#top'), `${agent ? ib('arrow-left', 'Orqaga', 'data-back') : ''}<h1>${agent ? name(agent) : esc(S.project || 'Agentum')}</h1>${live ? '' : `<span class="ib sig" role="img" aria-label="${T('Aloqa yo‘q')}">${ic('cloud-off', 21)}</span>`}${agent ? '' : `<button class="ib" data-sheet aria-label="${T('Loyihalar va akkaunt')}">${a ? `<span class="face">${esc((a.name || a.email)[0].toUpperCase())}</span>` : ic('ellipsis', 21)}</button>`}`);
   // Mac yangilansa, telefondagi sahifa ham yangilanadi
-  const stale = boot && boot !== S.version, busy = ['yuklanmoqda', 'ornatilmoqda'].includes(u.state);
+  const stale = CLOUD ? fresh : boot && boot !== S.version, busy = ['yuklanmoqda', 'ornatilmoqda'].includes(u.state);
   put($('#notice'), stale ? `<div>${ic('refresh-cw', 18)}<span>${T('Yangi versiya tayyor')}</span>${btn('Sahifani yangilash', 'data-reload')}</div>` : busy ? `<div>${ic('download', 18)}<span>${T(u.state === 'yuklanmoqda' ? 'Yuklanmoqda' : 'O‘rnatilmoqda, ilova qayta ochiladi')}${u.state === 'yuklanmoqda' ? ` ${Math.round((u.done || 0) * 100)}%` : ''}</span></div>` : u.state === 'bor' && hush !== u.version ? `<div>${ic('download', 18)}<span>Agentum ${esc(u.version)}</span>${btn('Mac’ni yangilash', 'data-do="update"')}${ib('x', 'Keyinroq', 'data-hush')}</div>` : '');
   put($('#tabs'), [['team', 'message-square', 'Agentlar'], ['tasks', 'list-checks', 'Vazifalar']].map(([k, i, l]) => `<button data-tab="${k}" aria-current="${tab === k}" aria-label="${T(l)}">${ic(i, 24)}${k === 'team' && S.perms.length ? `<em>${S.perms.length}</em>` : ''}</button>`).join(''));
   $('#tabs').hidden = !!agent; $('#composer').hidden = !agent; $('#stop').hidden = !agent || !S.busy[agent]; put($('#stop'), ic('square', 19)); put($('#send'), ic('arrow-up', 21)); $('#stop').setAttribute('aria-label', T('To‘xtatish')); $('#send').setAttribute('aria-label', T('Yuborish'));
@@ -74,16 +75,25 @@ document.addEventListener('click', async (e) => {
   if (d.tab) { tab = d.tab; $('#view').scrollTop = 0; render(); } else if (d.mode) { mode = d.mode; render(); }
   else if (d.agent) { agent = d.agent; $('#cmd').value = drafts[agent] || ''; render(); $('#view').scrollTop = 1e9; }
   else if ('back' in d) { drafts[agent] = $('#cmd').value; agent = null; $('#cmd').blur(); render(); $('#view').scrollTop = 0; }
+  else if ('macs' in d) { $('#sheet').close(); S = null; last = {}; BULUT.macs(); } else if ('out' in d) { $('#sheet').close(); S = null; last = {}; agent = null; BULUT.out(); }
   else if ('sheet' in d) sheet(); else if ('reload' in d) location.reload(); else if ('hush' in d) { hush = S.update.version; render(); } else if ('sure' in d) { sure = d.sure; render(); }
   else if (d.do) { $('#sheet').open && $('#sheet').close(); b.disabled = true; const r = await act(d.do, ...[d.a, d.b].filter((x) => x !== undefined)); sure = ''; if (r.ok && ['unpark', 'give'].includes(d.do)) agent = r.value; if (b.isConnected) b.disabled = false; render(); }
 });
 document.addEventListener('submit', async (e) => {
-  e.preventDefault(); const f = e.target;
+  const f = e.target; if (f.dataset.cloud) return; e.preventDefault();
   if (f.id === 'composer') { const t = $('#cmd').value.trim(); if (t && (await act('send', agent, t)).ok) { $('#cmd').value = ''; drafts[agent] = ''; $('#cmd').style.height = ''; } return; }
   const d = Object.fromEntries(new FormData(f)); document.activeElement.blur(); if (f.dataset.form === 'pair') return pair(d.code); if (!d.text.trim()) return;
   f.reset(); const r = mode === 'goal' ? await act('plan', d.text) : await act('add', d.agent, d.text); if (!r.ok) { const i = $('[name=text]'); if (i) i.value = d.text; } render();
 });
 $('#stop').onclick = () => act('stop', agent);
 $('#cmd').oninput = (e) => { e.target.style.height = 'auto'; e.target.style.height = `${e.target.scrollHeight}px`; };
-document.addEventListener('visibilitychange', () => { if (!document.hidden && S) connect(); });
-const code = location.hash.slice(1); if (code) { history.replaceState(null, '', '/'); pair(code); } else connect();
+// Internetdagi ilova yangilansa, xabar beradi
+let fresh = false; const look = () => fetch('versiya.json', { cache: 'no-store' }).then((r) => r.json()).then((j) => { if (j.v !== document.documentElement.dataset.v && !fresh) { fresh = true; render(); } }).catch(() => {});
+if (CLOUD) {
+  LANG = { uz: 'uz', ru: 'ru' }[navigator.language.slice(0, 2)] || 'en'; navigator.serviceWorker?.register('sw.js').catch(() => {});
+  BULUT.start({ screen: (x) => { S = null; bare(x); }, state: (s) => { live = true; S = s; render(); }, wait: (n) => { if (S) { live = false; render(); } else bare(`<span class="mark"><img src="body.png" alt=""><img src="star.png" alt=""></span><p class="mute">${n ? `${esc(n)}: ${T('ulanmoqda, bir necha soniya kuting')}` : T('Yuklanmoqda…')}</p>`); }, down: () => { live = false; render(); } });
+  setInterval(look, 10 * 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
+} else {
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && S) connect(); });
+  const code = location.hash.slice(1); if (code) { history.replaceState(null, '', '/'); pair(code); } else connect();
+}
