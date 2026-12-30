@@ -1,11 +1,12 @@
 <!doctype html>
-<html lang="uz">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#0b0b10">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1c1b23">
 <title>Agentum</title>
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" href="/icon.png">
@@ -14,11 +15,14 @@
 </head>
 <body>
 <header id="top"></header>
+<div id="notice"></div>
 <main id="view"></main>
-<form id="composer" hidden><textarea id="cmd" rows="1"></textarea><button id="send"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></form>
+<form id="composer" hidden><textarea id="cmd" rows="1"></textarea><button type="button" id="stop" class="ib" hidden></button><button id="send" class="ib send"></button></form>
 <nav id="tabs"></nav>
+<dialog id="sheet"></dialog>
 <div id="toast" role="status"></div>
 <script src="/i18n.js"></script>
+<script src="/ikonka.js"></script>
 <script src="/tel.js"></script>
 </body>
 </html>

@@ -8,6 +8,7 @@ Claude Code agentlarini bitta oynadan boshqaradigan Mac ilovasi (Apple Silicon).
 - **Tungi smena:** batareya, issiqlik, vaqt va ruxsat qoidalari, ertalabki hisobot.
 - **Ichki brauzer:** agent sahifani ochib tekshiradi, siz kuzatib turasiz.
 - **Telefon:** shu Wi-Fi’dagi telefondan kuzatish va boshqarish.
+- **Akkaunt:** chatlar va vazifalar tarixi Agentum akkaunti bilan boshqa Mac’ga ham keladi (ixtiyoriy).
 - **Yangilanish:** imzolangan versiyalar GitHub Releases orqali.
 
 ## Ishga tushirish
@@ -20,6 +21,12 @@ npm start
 ```
 
 Yig‘ish: `npx electron-builder --mac dir --arm64`
+
+## Akkaunt serveri (Firebase)
+
+1. Firebase loyihasida Authentication → Email/Password va Firestore’ni yoqing.
+2. `cd server && firebase deploy --only firestore:rules --project LOYIHA`
+3. `hisob.json`ga `apiKey` va `projectId`ni yozing. Bular maxfiy emas: himoya `server/firestore.rules`da.
 
 ## Yangi versiya chiqarish
 

@@ -6,7 +6,7 @@ const os = require('os');
 const path = require('path');
 const qrcode = require('./qr');
 
-const FILES = { '/': ['telefon/index.html', 'text/html'], '/tel.js': ['telefon/tel.js', 'text/javascript'], '/tel.css': ['telefon/tel.css', 'text/css'], '/i18n.js': ['i18n.js', 'text/javascript'], '/manifest.json': ['telefon/manifest.json', 'application/manifest+json'], '/icon.png': ['telefon/icon.png', 'image/png'], '/body.png': ['img/body.png', 'image/png'], '/star.png': ['img/star.png', 'image/png'] };
+const FILES = { '/': ['telefon/index.html', 'text/html'], '/tel.js': ['telefon/tel.js', 'text/javascript'], '/tel.css': ['telefon/tel.css', 'text/css'], '/i18n.js': ['i18n.js', 'text/javascript'], '/ikonka.js': ['ikonka.js', 'text/javascript'], '/manifest.json': ['telefon/manifest.json', 'application/manifest+json'], '/icon.png': ['telefon/icon.png', 'image/png'], '/body.png': ['img/body.png', 'image/png'], '/star.png': ['img/star.png', 'image/png'] };
 const hash = (t) => crypto.createHash('sha256').update(t).digest('hex');
 
 class Phone {

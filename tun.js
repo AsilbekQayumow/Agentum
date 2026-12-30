@@ -25,7 +25,7 @@ function drain(samples) {
 
 class Night {
   // power(): {pct, ac, lid, heat}; finish(after): Mac'ni uxlatish yoki o'chirish; report(text): Telegram
-  constructor({ power, online = () => true, finish = () => {}, report = () => {}, changed = () => {}, every = 60000 }) { Object.assign(this, { power, online, finish, report, changed, every }); this.on = null; }
+  constructor({ power, online = () => true, finish = () => {}, report = () => {}, tr = (s) => s, changed = () => {}, every = 60000 }) { Object.assign(this, { power, online, finish, report, tr, changed, every }); this.on = null; }
   tasks(core) { return core.project.tasks.filter((t) => t.status === 'kutmoqda' && core.writers().includes(t.agent)); }
   async check(core) {
     const p = await this.power(), l = [], add = (k, ok, must, text) => l.push({ k, ok, must, text });
@@ -95,9 +95,9 @@ class Night {
   }
   text(c, r) {
     const ok = r.tasks.filter((t) => t.parked === 'tayyor' || t.status === 'tayyor'), bad = r.tasks.filter((t) => t.parked === 'toxtadi' || t.status === 'toxtadi'), left = r.tasks.filter((t) => t.status === 'kutmoqda'), ans = r.tasks.filter((t) => t.status === 'javob');
-    const li = (l) => l.map((t) => `• ${t.title.split('\n')[0].slice(0, 90)}${t.note ? ` (${t.note.slice(0, 80)})` : ''}`).join('\n');
-    return [`${path.basename(c.project.root)}: tungi smena tugadi. ${r.why}.`, ok.length && `Tasdig‘ingizni kutmoqda: ${ok.length}\n${li(ok)}`, ans.length && `Javob berildi: ${ans.length}\n${li(ans)}`, bad.length && `To‘xtadi: ${bad.length}\n${li(bad)}`, left.length && `Boshlanmadi: ${left.length}`, (r.deferred.length || r.refused.length) && `Ruxsat: ${r.deferred.length} tasi sizni kutadi, ${r.refused.length} tasi rad etildi`,
-      r.pct[0] != null && (r.ac ? `Batareya: ${r.pct[1]}%, butun tun zaryadkada` : `Batareya: ${r.pct[0]}% → ${r.pct[1]}%`), `Sarflandi: ${r.tokens.toLocaleString('ru')} token`].filter(Boolean).join('\n\n');
+    const li = (l) => l.map((t) => `• ${t.title.split('\n')[0].slice(0, 90)}${t.note ? ` (${this.tr(t.note).slice(0, 80)})` : ''}`).join('\n');
+    return [`${path.basename(c.project.root)}: ${this.tr('Tungi smena tugadi')}. ${this.tr(r.why)}.`, ok.length && `${this.tr('Tasdig‘ingizni kutmoqda')}: ${ok.length}\n${li(ok)}`, ans.length && `${this.tr('Javob berildi')}: ${ans.length}\n${li(ans)}`, bad.length && `${this.tr('To‘xtadi')}: ${bad.length}\n${li(bad)}`, left.length && `${this.tr('Boshlanmadi')}: ${left.length}`, (r.deferred.length || r.refused.length) && `${this.tr('Ertalabga qolgan ruxsatlar')}: ${r.deferred.length}\n${this.tr('Rad etilgan')}: ${r.refused.length}`,
+      r.pct[0] != null && `${this.tr('Batareya')}: ${r.pct[0]}–${r.pct[1]}%`, `${this.tr('Sarflandi')}: ${r.tokens.toLocaleString('ru')} ${this.tr('token')}`].filter(Boolean).join('\n\n');
   }
 }
 module.exports = { Night, macPower, parseBattery, drain, MODES };

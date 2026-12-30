@@ -1,0 +1,17 @@
+// Akkaunt: haqiqiy Firebase emulyatorida
+const {Core}=require('../core'),{Account}=require('../hisob');const fs=require('fs'),path=require('path'),{execSync}=require('child_process'),A=require('assert');
+(async()=>{const T=fs.realpathSync(fs.mkdtempSync('/tmp/ac-'));const sh=(c,d)=>execSync(c,{cwd:d,encoding:'utf8'});const opt=()=>{let v=null;return{config:{apiKey:'demo',projectId:'demo-agentum'},auth:'http://127.0.0.1:9099',db:'http://127.0.0.1:8085',store:{get:()=>v,set:x=>v=x},wait:100}};
+fs.mkdirSync(T+'/one');sh('mkdir loyiha && cd loyiha && git init -qb main && git config user.email t@t && git config user.name t && echo x>a && git add -A && git commit -qm x',T+'/one');fs.mkdirSync(T+'/two');sh('git clone -q ../one/loyiha loyiha && cd loyiha',T+'/two');
+const mk=async(d)=>{const c=new Core({bin:path.resolve('fakeclaude'),home:fs.mkdtempSync(T+'/h')});await c.open(d);return c};const c1=await mk(T+'/one/loyiha'),c2=await mk(T+'/two/loyiha');const mail=`a${Date.now()}@example.com`;
+const a=new Account(opt()),b=new Account(opt());await A.rejects(a.signUp(mail,'qisqa'),/8 belgi/);await a.signUp(mail,'juda-maxfiy-1','Asilbek');A.equal(a.user.name,'Asilbek');await A.rejects(b.signUp(mail,'juda-maxfiy-2'),/bor/);await A.rejects(b.signIn(mail,'xato-parol'),/noto‘g‘ri/);await b.signIn(mail,'juda-maxfiy-1');await b.reset('yoq@example.com');console.log('ro‘yxat, kirish');
+c1.say('a','me','Salom');c1.say('a','text','Kalit AKIA'+'ABCDEFGHIJKLMNOP tugadi');c1.setMemory('- rang binafsha\n');c1.project.tasks.push({id:'t1',agent:'a',title:'Forma',status:'birlashtirildi',at:1,merge:'x'});await a.sync(c1);await b.sync(c2);
+A.deepEqual(c2.project.log.a.map(m=>m.text),['Salom','Kalit [maxfiy kalit olib tashlandi] tugadi']);A.equal(c1.project.log.a[1].text.includes('AKIA'),true);A(c2.memory().includes('binafsha'));A(c2.project.tasks[0].remote);await A.rejects(c2.undoMerge('t1'),/boshqa kompyuter/);console.log('ikkinchi kompyuterga keldi');
+c2.say('a','me','Ikkinchidan');c1.say('a','me','Birinchidan');await Promise.all([a.sync(c1),b.sync(c2)]);await a.sync(c1,true);await b.sync(c2,true);await a.sync(c1,true);const t=c=>c.project.log.a.map(m=>m.id);A.deepEqual(t(c1),t(c2));A.equal(t(c1).length,4);console.log('bir vaqtda yozish: hech narsa yo‘qolmadi');
+c1.setMemory('- faqat shu\n');await a.sync(c1);await b.sync(c2,true);await a.sync(c1,true);A.equal(c1.memory().trim(),'- faqat shu');A.equal(c2.memory().trim(),'- faqat shu');
+const n=(await b.projects());A.equal(n.length,1);A.equal(n[0].name,'loyiha');A((await b.chat(n[0].chats.find(x=>x.title==='Dasturchi').id)).length===4);
+// begona
+const z=new Account(opt());await z.signUp('z'+mail,'juda-maxfiy-3');const uid=z.user.uid;z.user.uid=a.user.uid;await A.rejects(z.list(),/403/);await A.rejects(z.put('x',{data:'[]'}),/403/);z.user.uid=uid;await z.sync(c1);A.equal(c1.cloud,'boshqa');A.equal((await z.list()).length,0);A.equal((await fetch(a.db+'/users/'+a.user.uid+'/docs')).status,403);console.log('begona ko‘ra olmaydi');
+// qayta ochish va o'chirish
+const o=opt();o.store.set(a.store.get());const r=new Account(o);A(await r.restore());A.equal(r.user.email,mail);r.id=null;r.till=0;await r.list();A(!JSON.stringify(a.view()).includes(a.refresh));
+await A.rejects(a.remove('xato'),/noto‘g‘ri/);await a.remove('juda-maxfiy-1');A.equal(a.user,null);await A.rejects(b.signIn(mail,'juda-maxfiy-1'));await r.restore();A.equal(r.user,null);console.log('tiklash va o‘chirish');
+c1.close();c2.close();process.exit(0)})().catch(e=>{console.error(e);process.exit(1)})
