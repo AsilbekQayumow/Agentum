@@ -1,6 +1,7 @@
 // Agentum akkaunti (Firebase Auth + Firestore, REST orqali) va chatlarni akkaunt bilan sinxronlash.
 // Claude akkauntlariga aloqasi yo'q: ularning paroli va tokeni bu yerga hech qachon kelmaydi.
 const crypto = require('crypto');
+const http = require('http');
 const { KEYS } = require('./core');
 
 const SAY = {
@@ -18,15 +19,15 @@ function pack(list) { let l = list.map((x) => ({ ...x, ...(x.text ? { text: clea
 
 class Account {
   // store: {get(), set(v)} — yangilash tokeni shifrlangan holda saqlanadi
-  constructor({ config, store, changed = () => {}, auth, db, wait = 8000 }) {
-    Object.assign(this, { config, store, changed, wait });
+  constructor({ config, store, changed = () => {}, auth, db, wait = 8000, open = () => {}, lang = () => 'en' }) {
+    Object.assign(this, { config, store, changed, wait, open, lang });
     this.authBase = auth || 'https://identitytoolkit.googleapis.com'; this.tokenBase = auth || 'https://securetoken.googleapis.com';
     if (auth) { this.authBase += '/identitytoolkit.googleapis.com'; this.tokenBase += '/securetoken.googleapis.com'; }
     this.db = `${db || 'https://firestore.googleapis.com'}/v1/projects/${config.projectId}/databases/(default)/documents`;
     this.user = null; this.state = ''; this.last = 0; this.known = new Map(); this.timers = new Map(); this.chain = Promise.resolve();
   }
   get ready() { return !!(this.config.apiKey && this.config.projectId); }
-  view() { return { ready: this.ready, user: this.user && { email: this.user.email, name: this.user.name, verified: this.user.verified }, state: this.state, last: this.last, error: this.error || '' }; }
+  view() { return { ready: this.ready, google: !!this.config.google, telegram: !!this.config.telegram, user: this.user && { email: this.user.email, name: this.user.name || (this.user.telegram ? 'Telegram' : ''), verified: this.user.verified || !this.user.email, how: this.user.how }, state: this.state, last: this.last, error: this.error || '' }; }
   set(state, error = '') { this.state = state; this.error = error; this.changed(); }
 
   async post(url, body, form) {
@@ -36,7 +37,7 @@ class Account {
   }
   call(m, body) { if (!this.ready) throw new Error('Akkaunt serveri hali ulanmagan.'); return this.post(`${this.authBase}/v1/accounts:${m}?key=${this.config.apiKey}`, body); }
   async enter(j) { this.id = j.idToken; this.till = Date.now() + (+j.expiresIn || 3600) * 1000 - 60000; this.refresh = j.refreshToken; await this.profile(); this.store.set({ refresh: this.refresh, user: this.user }); this.known.clear(); this.set('tayyor'); }
-  async profile() { const u = (await this.call('lookup', { idToken: this.id })).users?.[0]; if (!u) throw new Error('Akkaunt topilmadi.'); this.user = { uid: u.localId, email: u.email, name: u.displayName || '', verified: !!u.emailVerified }; }
+  async profile() { const u = (await this.call('lookup', { idToken: this.id })).users?.[0]; if (!u) throw new Error('Akkaunt topilmadi.'); const p = (u.providerUserInfo || []).map((x) => x.providerId), tg = u.localId.match(/^telegram:(\d+)$/)?.[1]; this.user = { uid: u.localId, email: u.email || '', name: u.displayName || '', verified: !!u.emailVerified, how: tg ? 'telegram' : p.includes('password') ? 'password' : 'google', ...(tg ? { telegram: tg } : {}) }; }
   async signUp(email, password, name) {
     email = String(email || '').trim(); if (String(password || '').length < 8) throw new Error(SAY.WEAK_PASSWORD);
     let j = await this.call('signUp', { email, password, returnSecureToken: true });
@@ -44,6 +45,34 @@ class Account {
     await this.enter(j); this.call('sendOobCode', { requestType: 'VERIFY_EMAIL', idToken: this.id }).catch(() => {});
   }
   async signIn(email, password) { await this.enter(await this.call('signInWithPassword', { email: String(email || '').trim(), password: String(password || ''), returnSecureToken: true })); }
+  // Google va Telegram: kirish odatiy brauzerda o'tadi, natija faqat shu kompyuterdagi vaqtinchalik manzilga qaytadi
+  async social(how) {
+    if (!this.ready || !this.config[how]) throw new Error('Bu usul hali sozlanmagan.');
+    this.cancel?.(); const state = crypto.randomBytes(32).toString('base64url'), token = await this.loop(how, state); let j;
+    if (how === 'google') j = await this.call('signInWithIdp', { postBody: new URLSearchParams({ id_token: token, providerId: 'google.com' }).toString(), requestUri: 'http://localhost', returnSecureToken: true });
+    else {
+      let r; try { r = await fetch(this.config.telegram, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token, nonce: state }), signal: AbortSignal.timeout(20000) }); } catch { throw new Error('Internetga ulanib bo‘lmadi.'); }
+      const t = await r.json().catch(() => ({})); if (!t.token) throw new Error('Telegram kirishni tasdiqlamadi.');
+      j = await this.call('signInWithCustomToken', { token: t.token, returnSecureToken: true }); if (t.name) await this.call('update', { idToken: j.idToken, displayName: t.name }).catch(() => {});
+    }
+    if (j.needConfirmation || !j.idToken) throw new Error('Bu email boshqa usul bilan ochilgan. O‘sha usul bilan kiring.');
+    return j;
+  }
+  async signInWith(how) { await this.enter(await this.social(how)); }
+  loop(how, state) {
+    return new Promise((ok, no) => {
+      const page = `<!doctype html><meta charset="utf-8"><title>Agentum</title><body style="font:16px system-ui;display:grid;place-items:center;height:90vh"><p id="m"></p><script>const p=new URLSearchParams(location.hash.slice(1));history.replaceState(null,'','/');fetch('/',{method:'POST',body:JSON.stringify(Object.fromEntries(p))}).then(r=>{m.textContent=r.ok?${JSON.stringify({ en: 'Done. Return to Agentum.', uz: 'Tayyor. Agentum’ga qayting.', ru: 'Готово. Вернитесь в Agentum.' }[this.lang()] || 'Done.')}:'Error'})</script>`;
+      const srv = http.createServer((q, w) => {
+        const host = `127.0.0.1:${srv.address().port}`; if (q.headers.host !== host) return w.writeHead(403).end();
+        if (q.method === 'GET') return w.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' }).end(page);
+        if (q.method !== 'POST' || q.headers.origin !== `http://${host}`) return w.writeHead(403).end();
+        let b = ''; q.on('data', (d) => { b += d; if (b.length > 20000) q.destroy(); }); q.on('end', () => { let d = {}; try { d = JSON.parse(b); } catch {} const good = d.state?.length === state.length && crypto.timingSafeEqual(Buffer.from(d.state), Buffer.from(state)) && d.p === how && d.token; w.writeHead(good ? 200 : 400).end(); if (good) done(null, d.token); });
+      });
+      const done = (e, v) => { clearTimeout(timer); this.cancel = null; setTimeout(() => { srv.close(); srv.closeAllConnections?.(); }, 500); e ? no(e) : ok(v); };
+      const timer = setTimeout(() => done(new Error('Kirish vaqti tugadi. Qayta urinib ko‘ring.')), 5 * 60000); this.cancel = () => done(new Error('Kirish bekor qilindi.'));
+      srv.once('error', done); srv.listen(0, '127.0.0.1', () => this.open(`${this.config.page || `https://${this.config.projectId}.web.app/`}?${new URLSearchParams({ p: how, port: srv.address().port, state, l: this.lang() })}`));
+    });
+  }
   // Email bor-yo'qligini oshkor qilmaydi
   async reset(email) { try { await this.call('sendOobCode', { requestType: 'PASSWORD_RESET', email: String(email || '').trim() }); } catch (e) { if (e.code !== 'EMAIL_NOT_FOUND') throw e; } }
   // Ilova ochilganda oldingi kirishni tiklaydi; internet bo'lmasa ham kirgan holda qoladi
@@ -56,7 +85,9 @@ class Account {
   signOut() { for (const t of this.timers.values()) clearTimeout(t); this.timers.clear(); this.user = this.id = this.refresh = null; this.known.clear(); this.last = 0; this.store.set(null); this.set(''); }
   // Buluddagi hamma narsani va akkauntni o'chiradi. Parol qayta so'raladi
   async remove(password) {
-    const j = await this.call('signInWithPassword', { email: this.user.email, password: String(password || ''), returnSecureToken: true }); this.id = j.idToken; this.till = Date.now() + 3000000;
+    const me = this.user.uid, j = this.user.how === 'password' ? await this.call('signInWithPassword', { email: this.user.email, password: String(password || ''), returnSecureToken: true }) : await this.social(this.user.how);
+    if ((await this.call('lookup', { idToken: j.idToken })).users?.[0]?.localId !== me) throw new Error('Boshqa akkauntga kirdingiz. O‘chirish bekor qilindi.');
+    this.id = j.idToken; this.till = Date.now() + 3000000;
     for (const t of this.timers.values()) clearTimeout(t); this.timers.clear(); await this.chain.catch(() => {});
     for (const d of await this.list()) await this.fire(`/${encodeURIComponent(d.id)}`, { method: 'DELETE' });
     await this.call('delete', { idToken: this.id }); this.signOut();

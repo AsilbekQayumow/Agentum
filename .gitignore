@@ -6,3 +6,7 @@ agentum.json
 *maxfiy*
 .env*
 .DS_Store
+*service-account*.json
+*firebase-adminsdk*.json
+.wrangler/
+.firebase/

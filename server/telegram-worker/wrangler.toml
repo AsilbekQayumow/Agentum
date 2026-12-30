@@ -1,0 +1,7 @@
+name = "agentum-telegram"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+TELEGRAM_CLIENT_ID = ""
+# Maxfiy: npx wrangler secret put SERVICE_ACCOUNT  (Firebase xizmat akkaunti JSON fayli)

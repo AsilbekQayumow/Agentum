@@ -9,6 +9,7 @@ Claude Code agentlarini bitta oynadan boshqaradigan Mac ilovasi (Apple Silicon).
 - **Ichki brauzer:** agent sahifani ochib tekshiradi, siz kuzatib turasiz.
 - **Telefon:** shu Wi-Fi’dagi telefondan kuzatish va boshqarish.
 - **Akkaunt:** chatlar va vazifalar tarixi Agentum akkaunti bilan boshqa Mac’ga ham keladi (ixtiyoriy).
+- **Telegram bot:** agentlarga vazifa berish, reja tuzish, ruxsat va birlashtirish. Xavfli ruxsat faqat Mac’da.
 - **Yangilanish:** imzolangan versiyalar GitHub Releases orqali.
 
 ## Ishga tushirish
@@ -24,9 +25,16 @@ Yig‘ish: `npx electron-builder --mac dir --arm64`
 
 ## Akkaunt serveri (Firebase)
 
-1. Firebase loyihasida Authentication → Email/Password va Firestore’ni yoqing.
-2. `cd server && firebase deploy --only firestore:rules --project LOYIHA`
-3. `hisob.json`ga `apiKey` va `projectId`ni yozing. Bular maxfiy emas: himoya `server/firestore.rules`da.
+1. Firebase loyihasida Email/Password va Google kirishini, Firestore’ni va Hosting’ni yoqing.
+2. `cd server && firebase deploy --only firestore:rules,hosting --project LOYIHA`
+3. `hisob.json`ga `apiKey` va `projectId`ni yozing, `google`ni `true` qiling. Bular maxfiy emas: himoya `server/firestore.rules`da.
+
+## Telegram orqali kirish (ixtiyoriy)
+
+1. @BotFather mini ilovasida botingiz → Login Widget. Allowed URLs’ga `https://LOYIHA.web.app` qo‘shing va Client ID’ni oling.
+2. `server/telegram-worker/wrangler.toml` va `server/public/sozlama.js`ga Client ID’ni yozing.
+3. `cd server/telegram-worker && npx wrangler deploy && npx wrangler secret put SERVICE_ACCOUNT` (Firebase xizmat akkaunti JSON’i, repoga qo‘shilmaydi).
+4. Worker manzilini `hisob.json`dagi `telegram`ga yozing.
 
 ## Yangi versiya chiqarish
 

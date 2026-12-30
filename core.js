@@ -303,6 +303,7 @@ class Core extends EventEmitter {
       this.say(id, 'error', at ? t.note : e.message);
     }
     this.busy[id] = false; this.changed();
+    if (!(t.failed && !t.stop && this.successor(t))) this.emit('reply', { agent: id, task: t, text: t.status === 'toxtadi' ? t.note : this.lastText(id) });
     try {
       const to = t.failed && !t.stop && this.successor(t);
       if (to) await this.give(t.id, to);
@@ -312,6 +313,7 @@ class Core extends EventEmitter {
     const left = this.queue[id]?.splice(0).join('\n\n');
     if (left && !t.stop) { const cur = this.active(id); if (cur) this.work(id, cur, left); else this.start(this.addTask(id, left).id); }
   }
+  lastText(id) { return (this.project.log[id] || []).filter((m) => m.type === 'text').at(-1)?.text || ''; }
   // Testlar bittalab o'tadi: buyruq va port to'qnashmasin
   test(id) { const r = this.testChain.then(() => this.exec('test', this.project.commands.test, id, !!this.night)); this.testChain = r.catch(() => {}); return r; }
 
@@ -427,7 +429,7 @@ class Core extends EventEmitter {
     });
   }
   ask(text) {
-    return this.withReviewer(async () => { const r = await this.run('c', text, { session: this.project.askSession }); this.project.askSession = r.session; })
+    return this.withReviewer(async () => { const r = await this.run('c', text, { session: this.project.askSession }); this.project.askSession = r.session; this.emit('reply', { agent: 'c', text: r.text }); })
       .catch((e) => this.say('c', 'error', e.message));
   }
   plan(goal) {

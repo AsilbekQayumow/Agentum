@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const { Core, accountDir } = require('./core');
 const { Telegram } = require('./telegram');
+const { Bot, COMMANDS } = require('./bot');
 const { Night, macPower } = require('./tun');
 const { Browser } = require('./brauzer');
 const { Phone } = require('./telefon');
@@ -13,7 +14,7 @@ const { Account } = require('./hisob');
 const i18n = require('./i18n');
 const L = (s) => i18n.T(s, first?.settings.lang || 'en');
 
-let win, tray, first, cur, timer, blocker = null, tg = null, tgState = 'ochiq', tgCode = '', browser, night, phone = null, account, told = '', upd = { state: '' };
+let win, tray, first, cur, timer, blocker = null, tg = null, tgState = 'ochiq', tgCode = '', tgName = '', tgStart = false, browser, night, phone = null, account, told = '', upd = { state: '' };
 const cores = new Map(); // loyiha papkasi -> Core
 const file = (n) => path.join(app.getPath('userData'), n);
 const read = (n, d) => { try { return JSON.parse(fs.readFileSync(file(n), 'utf8')); } catch { return d; } };
@@ -29,7 +30,7 @@ const packs = path.join(__dirname, 'agentlar').replace(`app.asar${path.sep}`, `a
 const waiting = (c) => c.perms.size + (c.project ? c.project.tasks.filter((t) => t.status === 'tayyor' && !c.busy[t.agent]).length : 0);
 
 function snapshot() {
-  return { ...(cur || first).snapshot(), telegram: { state: tgState, code: tgCode }, account: account.view(), cloudState: (cur || first).cloud || '', version: app.getVersion(), update: upd, phone: phone?.view() || null, web: browser?.state() || null, night: night?.view() || null, nightCore: night?.on?.core.project.root,
+  return { ...(cur || first).snapshot(), telegram: { state: tgState, code: tgCode, name: tgName, start: tgStart }, account: account.view(), cloudState: (cur || first).cloud || '', version: app.getVersion(), update: upd, phone: phone?.view() || null, web: browser?.state() || null, night: night?.view() || null, nightCore: night?.on?.core.project.root,
     projects: all().map((c) => ({ root: c.project.root, name: path.basename(c.project.root), need: waiting(c), busy: Object.values(c.busy).some(Boolean) })) };
 }
 function push() {
@@ -48,11 +49,13 @@ function show(root, agent) { if (win.isDestroyed()) return; win.show(); win.focu
 function makeCore() {
   const c = new Core({ home: app.getPath('userData'), bin: process.env.AB_CLAUDE || 'claude', settings: first?.settings, limits: first?.limits, packs });
   c.on('state', () => { refresh(); account?.schedule(c); });
+  c.on('reply', (r) => { const m = bot.reply(c, r); if (m) tg?.send(m); });
   c.on('notify', (n) => {
-    if (win.isDestroyed() || (win.isFocused() && !c.settings.away)) return;
+    if (win.isDestroyed()) return; const far = bot.wait.has(`${c.project.root}|${n.agent}`), seen = win.isFocused() && !c.settings.away; if (seen && !far) return;
     const name = path.basename(c.project.root), task = c.active(n.agent);
-    tg?.send(`${name}\n${L(n.title)}\n\n${n.body}${n.danger ? `\n\n${L('Xavfli amal: faqat Mac’da ruxsat berasiz.')}` : ''}`,
-      n.perm ? [...(n.danger ? [] : [[L('Ruxsat berish'), `p:${n.perm}:bir`]]), [L('Rad etish'), `p:${n.perm}:rad`]] : task ? [[L('Birlashtirish'), `m:${task.id}`]] : null);
+    if (n.perm || !far) tg?.send({ text: `${name}\n${L(n.title)}\n\n${n.body}${n.danger ? `\n\n${L('Xavfli amal: faqat Mac’da ruxsat berasiz.')}` : ''}`,
+      rows: n.perm ? [[...(n.danger ? [] : [[L('Ruxsat berish'), `p:${n.perm}:bir`]]), [L('Rad etish'), `p:${n.perm}:rad`]]] : [[...(task ? [[L('Birlashtirish'), `m:${task.id}`]] : []), [L('Menyu'), 'menu']]] });
+    if (seen) return;
     if (!Notification.isSupported()) return;
     const x = new Notification({ title: L(n.title), subtitle: name, body: n.body }); x.on('click', () => show(c.project.root, n.agent)); x.show();
   });
@@ -65,31 +68,18 @@ async function openProject(dir) {
 }
 
 // ---------- Telegram ----------
-const HELP = { uz: ['vazifa', 'nima bo‘lyapti', 'tungi smena', '“Men yo‘qman” rejimi'], ru: ['задача', 'что происходит', 'ночная смена', 'режим «Меня нет»'], en: ['task', 'what is happening', 'night shift', 'away mode'] };
-const yordam = () => { const h = HELP[first.settings.lang] || HELP.en, a = (cur || first).agents(); return `${Object.entries(a).map(([id, x]) => `${id}: ${h[0]} (${L(x.name)})`).join('\n')}\n/holat: ${h[1]}\n/tun: ${h[2]}\n/yoqman, /keldim: ${h[3]}`; };
+const bot = new Bot({ cores: all, cur: () => cur, pick: (i) => { if (all()[i]) { cur = all()[i]; refresh(); } }, night: () => night.view(), away: (v) => first.setSettings({ away: v }), L });
+const hello = () => ({ text: L('Agentum ulandi. Endi agentlarni shu yerdan boshqarasiz.'), rows: [[[L('Menyu'), 'menu']]] });
 function startTelegram(token, chat) {
-  tg?.stop(); tgCode = chat ? '' : crypto.randomBytes(4).toString('hex'); tgState = 'aloqa';
-  tg = new Telegram({ token, chat, code: tgCode, base: process.env.AB_TG || undefined,
-    onStatus: (s) => { if (tgState !== s) { tgState = s; refresh(); } },
-    onPair: (id) => { tgCode = ''; saveTelegram(token, id); },
-    onButton: async (d) => {
-      const [k, id, v] = String(d).split(':');
-      try {
-        if (k === 'p') { const c = all().find((x) => x.perms.has(id)); if (!c) return L('Eskirgan so‘rov'); if (c.perms.get(id).danger && v !== 'rad') return L('Ruxsatni faqat Mac’da berasiz.'); c.answer(id, v === 'bir' ? 'bir' : 'rad'); return L('Bajarildi'); }
-        const c = all().find((x) => x.project.tasks.some((t) => t.id === id)), t = c?.project.tasks.find((x) => x.id === id);
-        if (k !== 'm' || !t || c.active(t.agent) !== t) return L('Eskirgan so‘rov');
-        await c.merge(t.agent); return L('Birlashtirildi');
-      } catch (e) { return L(e.message).slice(0, 190); }
-    },
-    onText: async (s) => {
-      if (/^\/(yordam|start|help)/.test(s)) return yordam();
-      if (s === '/tun') { const v = night.view(); return v ? `${L('Tungi smena')}: ${v.total - v.left}/${v.total}${v.pct != null ? `, ${v.pct}%` : ''}${v.note ? `\n${L(v.note)}` : ''}` : L('Tungi smena yoqilmagan.'); }
-      if (s === '/yoqman' || s === '/keldim') { first.setSettings({ away: s === '/yoqman' }); return L(s === '/yoqman' ? 'Yoqildi.' : 'Xush kelibsiz.'); }
-      if (s === '/holat') return all().map((c) => `${path.basename(c.project.root)}${c === cur ? ' ✓' : ''}\n${Object.entries(c.agents()).map(([id, a]) => `  ${id} ${L(a.name)}: ${L([...c.perms.values()].some((p) => p.agent === id) ? 'Ruxsatingizni kutmoqda' : c.busy[id] ? 'Ishlayapti' : id !== 'c' && c.active(id) ? (c.active(id).status === 'tayyor' ? 'Tayyor' : 'To‘xtadi') : 'Bo‘sh')}`).join('\n')}`).join('\n\n') || L('Loyiha ochilmagan.');
-      const m = s.match(/^\/?([a-m])[: ]\s*([\s\S]+)$/i); if (!m) return yordam();
-      try { need().send(m[1].toLowerCase(), m[2]); return L('Qabul qilindi.'); } catch (e) { return L(e.message); }
-    } });
+  tg?.stop(); tgCode = chat ? '' : crypto.randomBytes(4).toString('hex'); tgState = 'aloqa'; tgName = '';
+  const me = (tg = new Telegram({ token, chat, code: tgCode, base: process.env.AB_TG || undefined, commands: COMMANDS.map(([command, d]) => ({ command, description: L(d) })),
+    onStatus: (s) => { if (tgState !== s && tg === me) { tgState = s; refresh(); } },
+    onPair: (id) => { tgCode = ''; saveTelegram(token, id); }, onButton: (d) => bot.button(d), onText: (s, f) => bot.text(s, f) }));
+  me.call('getMe', {}).then((u) => { if (tg === me) { tgName = u.username; refresh(); } }).catch(() => {});
+  if (!chat) linkTelegram();
 }
+// Agentum'ga Telegram orqali kirilgan bo'lsa, bot o'sha odamning chatiga darrov ulanadi
+function linkTelegram() { const id = account.user?.telegram; if (id && tg && !tg.chat) tg.pair(id, hello()).then((ok) => { tgStart = !ok; refresh(); }); }
 function saveTelegram(token, chat) {
   if (!safeStorage.isEncryptionAvailable()) return; // shifrlab bo'lmasa, token faqat xotirada qoladi
   write('telegram.json', { chat, token: safeStorage.encryptString(token).toString('base64') });
@@ -154,6 +144,7 @@ function wire() {
   on('phone', async (v, id) => { if (v === 'on' && !phone) await startPhone(); if (v === 'off' && phone) { const d = phone.devices; phone.stop(); phone = null; write('telefon.json', { on: false, devices: d }); } if (v === 'code') phone?.newCode(); if (v === 'remove') phone?.remove(id); refresh(); });
   on('account', async (op, ...a) => {
     if (op === 'signIn' || op === 'signUp') { await account[op](...a); all().forEach((c) => account.sync(c, true).catch(() => {})); return; }
+    if (op === 'signInWith') { await account.signInWith(a[0]); show(); linkTelegram(); all().forEach((c) => account.sync(c, true).catch(() => {})); return; } if (op === 'cancel') return account.cancel?.();
     if (op === 'reset') return account.reset(a[0]); if (op === 'signOut') return account.signOut(); if (op === 'remove') { await account.remove(a[0]); all().forEach((c) => { c.project.owner = null; c.cloud = ''; c.changed(); }); return; }
     if (op === 'sync') { await account.sync(need(), true); return; } if (['projects', 'chat', 'forget'].includes(op)) return account[op](a[0]);
   });
@@ -207,7 +198,7 @@ else app.whenReady().then(async () => {
   }
   if (!app.isPackaged) app.dock?.setIcon(path.join(__dirname, 'img', 'icon.png'));
   let kept = null; const f = 'akkaunt.json';
-  account = new Account({ config: process.env.AB_FB ? { apiKey: 'demo', projectId: process.env.AB_FB } : require('./hisob.json'), auth: process.env.AB_FB && 'http://127.0.0.1:9099', db: process.env.AB_FB && 'http://127.0.0.1:8085', changed: () => refresh(),
+  account = new Account({ config: process.env.AB_FB ? { apiKey: 'demo', projectId: process.env.AB_FB, google: true, telegram: 'http://127.0.0.1:9' } : require('./hisob.json'), auth: process.env.AB_FB && 'http://127.0.0.1:9099', db: process.env.AB_FB && 'http://127.0.0.1:8085', open: (u) => (process.env.AB_FB ? fs.writeFileSync(file('havola.txt'), u) : shell.openExternal(u)), lang: () => first.settings.lang, changed: () => refresh(),
     store: { get: () => { try { const s = read(f); return s ? { user: s.user, refresh: safeStorage.decryptString(Buffer.from(s.refresh, 'base64')) } : kept; } catch { return kept; } }, set: (v) => { kept = v; if (!v) return fs.rmSync(file(f), { force: true }); if (safeStorage.isEncryptionAvailable()) write(f, { user: v.user, refresh: safeStorage.encryptString(v.refresh).toString('base64') }); } } });
   first = makeCore(); wire(); const back = update.opened(updDir());
   win = new BrowserWindow({
