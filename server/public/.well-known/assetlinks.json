@@ -1,1 +1,26 @@
-[{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"uz.agentum.app","sha256_cert_fingerprints":["18:CC:16:D4:BA:02:81:2C:BB:1A:70:7A:D7:7F:B7:D4:70:F7:1E:98:42:1D:15:98:B3:66:84:DA:D2:78:1D:B3"]}}]
+[
+ {
+  "relation": [
+   "delegate_permission/common.handle_all_urls"
+  ],
+  "target": {
+   "namespace": "android_app",
+   "package_name": "uz.agentum.app",
+   "sha256_cert_fingerprints": [
+    "18:CC:16:D4:BA:02:81:2C:BB:1A:70:7A:D7:7F:B7:D4:70:F7:1E:98:42:1D:15:98:B3:66:84:DA:D2:78:1D:B3"
+   ]
+  }
+ },
+ {
+  "relation": [
+   "delegate_permission/common.handle_all_urls"
+  ],
+  "target": {
+   "namespace": "android_app",
+   "package_name": "uz.agentum.ikki",
+   "sha256_cert_fingerprints": [
+    "DA:D4:63:7A:7B:4C:18:53:0E:9C:32:5B:5E:07:B8:7F:50:25:A2:9B:2A:86:11:B2:D9:D9:A4:3E:EF:71:BC:C2"
+   ]
+  }
+ }
+]

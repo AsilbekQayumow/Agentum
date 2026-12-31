@@ -20,7 +20,8 @@ function judge(tool, input, cwd, x) {
   if (FREE.has(tool)) return ok;
   if (tool === 'WebSearch') return ok;
   if (tool === 'WebFetch') { const h = hostOf(input.url); return h ? { level: 'yellow', what: 'site', text: String(input.url), key: `site ${h}` } : no('Not a web address.'); }
-  if (tool === 'Skill') return x.pack && String(input.skill || '').startsWith(`agentum-${x.pack}:`) ? ok : { level: 'yellow', what: 'tool', text: `Skill ${input.skill}` };
+  if (tool === 'Skill') return (x.pack && String(input.skill || '').startsWith(`agentum-${x.pack}:`)) || /^agentum-ahd:/.test(input.skill || '') ? ok : { level: 'yellow', what: 'tool', text: `Skill ${input.skill}` };
+  if (tool.startsWith('mcp__maydon__')) return ok;
   if (tool.startsWith('mcp__brauzer__')) {
     const op = tool.slice(14), at = x.page?.() || '', url = op === 'ochish' ? String(input.url || '') : at;
     if (op === 'ochish' ? !url || (/^https?:/.test(url) && LOCAL.test(hostOf(url))) : !at || LOCAL.test(hostOf(at)) || !['bosish', 'yozish'].includes(op)) return ok;

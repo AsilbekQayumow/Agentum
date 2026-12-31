@@ -1,5 +1,199 @@
 // Ilova matni inglizcha yoziladi, o'zbekchasi shu yerdan olinadi. {} o'rniga qiymat tushadi
-const UZ = Object.fromEntries(`today at {}|bugun {} da
+const UZ = Object.fromEntries(`Controlled from your phone|Telefoningizdan boshqarilyapti
+Agentum is working|Agentum ishlayapti
+Press Control, Option and U to take the Mac back|Mac’ni qaytarib olish uchun Control, Option va U ni bosing
+{} goal in progress|{} ta maqsad ustida ishlanyapti
+{} goals in progress|{} ta maqsad ustida ishlanyapti
+Unlock with Touch ID|Touch ID bilan ochish
+Unlock|Ochish
+This page cannot be used for control.|Bu sahifadan boshqarib bo‘lmaydi.
+This browser cannot ask for a fingerprint.|Bu brauzer barmoq izini so‘ray olmaydi.
+Pair this phone next to the Mac first.|Avval telefonni Mac yonida ulang.
+This is not the Mac you paired. Pair again only while you are next to it.|Bu siz ulagan Mac emas. Faqat uning yonida turib qayta ulang.
+The answer did not come from your Mac.|Javob sizning Mac’ingizdan kelmadi.
+A closed lid puts the Mac to sleep|Qopqoq yopilsa, Mac uxlab qoladi
+A file arrived damaged. Try again.|Bitta fayl buzilib keldi. Qayta urinib ko‘ring.
+Accessibility is off|Maxsus imkoniyatlar ruxsati yo‘q
+After that the phone can’t open it|Shundan keyin telefon uni ocha olmaydi
+Agentum closes and opens again. Goals go on from where they were|Agentum yopilib, qayta ochiladi. Ishlar kelgan joyidan davom etadi
+Agents keep working. Your phone can open this Mac at any time.|Agentlar ishlayveradi. Telefoningiz bu Mac’ni istalgan payt ocha oladi.
+Agreed with|Kelishuvlari
+All agents|Barcha agentlar
+All done|Hammasi tayyor
+All ready at about {}|Hammasi taxminan {} da tayyor
+all ready at about {}|hammasi taxminan {} da tayyor
+Allow Accessibility for Agentum in System Settings.|Tizim sozlamalarida Agentum’ga “Maxsus imkoniyatlar” ruxsatini bering.
+Allow it only if the phone shows the same number:|Telefonda ham shu raqam turgandagina ruxsat bering:
+Allow it on the Mac|Mac’da ruxsat bering
+Allow this on the Mac. Open its screen with Control.|Bunga Mac’da ruxsat bering. Ekranini “Boshqarish” orqali oching.
+This one can only be allowed on the Mac, with Touch ID.|Bunga faqat Mac’da, Touch ID bilan ruxsat beriladi.
+Agentum on the Mac asks about this phone. Check that the number is the same.|Mac’dagi Agentum shu telefon haqida so‘raydi. Raqam bir xilligini tekshiring.
+Another Mac|Boshqa Mac
+Another request is waiting on the Mac.|Mac’da boshqa so‘rov javob kutyapti.
+Back|Orqaga
+Back to now|Hozirga qaytish
+Can control the Mac with its fingerprint|Barmoq izi bilan Mac’ni boshqara oladi
+Check|Tekshirish
+Check now|Hozir tekshirish
+Checked {}|Tekshirildi: {}
+Checking for updates|Yangilanish qidirilyapti
+Choose a Mac|Mac’ni tanlang
+Claude limits|Claude limitlari
+Connect phones|Telefonlarni ulash
+Connecting|Ulanyapti
+Connecting to {}|{} ga ulanyapti
+Continue with Google|Google bilan davom etish
+Control|Boshqarish
+Control ended. The Mac let go.|Boshqaruv tugadi. Mac uzildi.
+Control was closed.|Boshqaruv yopildi.
+Could not sign in. Try again.|Kirib bo‘lmadi. Qayta urinib ko‘ring.
+Cover the screen|Ekranni yopish
+Create account|Akkaunt ochish
+Deny|Rad etish
+Do not allow|Ruxsat bermaslik
+Do this once, next to the Mac. The Mac will ask you to allow this phone.|Buni bir marta, Mac yonida qilasiz. Mac shu telefonga ruxsat so‘raydi.
+Downloading version {}|{} versiya yuklanyapti
+Earlier|Avval
+Email|Email
+End|Tugatish
+Every time, only with your fingerprint. A password alone does not open it.|Har safar faqat barmoq izingiz bilan. Parolning o‘zi ochmaydi.
+Everything is done. The Mac turns off in one minute.|Hamma ish tugadi. Mac bir daqiqadan keyin o‘chadi.
+Free|Bo‘sh
+Free until {}|{} gacha bo‘sh
+Full|To‘la
+Give it to|Kimga berilsin
+Give to another agent|Boshqa agentga berish
+If it takes long, check that the Mac is on and Agentum is open.|Uzoq cho‘zilsa, Mac yoqiq va Agentum ochiqligini tekshiring.
+In Agentum on the Mac, sign in with this account and turn on Connect phones in Settings, Phone.|Mac’dagi Agentum’da shu akkaunt bilan kiring va Sozlamalar, Telefon bo‘limida “Telefonlarni ulash”ni yoqing.
+It can run for as long as you need|Istagancha ishlay oladi
+It has no work right now|Hozir uning ishi yo‘q
+It will see the screen and use the pointer and keyboard, each time with its fingerprint. Allow it only if you are setting it up yourself right now.|U ekranni ko‘radi, sichqoncha va klaviaturani ishlatadi, har safar barmoq izi bilan. Hozir o‘zingiz sozlayotgan bo‘lsangizgina ruxsat bering.
+I’m leaving|Ketdim
+Keep a broken promise|Buzilgan ahdni tuzatish
+Keep the lid open|Qopqoqni ochiq qoldiring
+Lasts until the reset at {}|{} dagi yangilanishgacha yetadi
+Leave it running|Ishlab tursin
+Let this phone control the Mac?|Shu telefon Mac’ni boshqarsinmi?
+Load|Yuklama
+Message this agent|Shu agentga yozish
+More tasks|Yana
+Move through the day|Kun bo‘ylab surish
+Next|Keyingisi
+No Mac yet|Mac hali yo‘q
+No goals yet|Hali maqsad yo‘q
+No internet connection.|Internet yo‘q.
+No phone can control it yet|Hali hech bir telefon boshqara olmaydi
+No work yet|Hali ish yo‘q
+Not allowed on the Mac.|Mac’da ruxsat berilmadi.
+Not enough data for a forecast yet|Bashorat uchun ma’lumot hali kam
+Nothing right now|Hozir hech narsa
+Now allow this phone on the Mac.|Endi Mac’da shu telefonga ruxsat bering.
+Offline|Internet yo‘q
+On battery|Batareyada
+On power|Quvvatga ulangan
+Online|Internet bor
+Only the files that changed are downloaded|Faqat o‘zgargan fayllar yuklanadi
+Open Agentum on the phone and sign in with this account. It appears here.|Telefonda Agentum’ni oching va shu akkaunt bilan kiring. U shu yerda chiqadi.
+Open the Mac|Mac’ni ochish
+Open the download|Yuklash sahifasi
+Open what it needs|Nima kerakligini ko‘rish
+Orbit|Orbita
+Password|Parol
+People nearby see only the Agentum orbit|Atrofdagilar faqat Agentum orbitasini ko‘radi
+Phone|Telefon
+Phone ready|Telefon tayyor
+Pick an agent to see what it is doing and what comes next.|Agentni tanlang: nima qilayotgani va keyin nima bo‘lishi chiqadi.
+Plan|Reja
+Planned|Rejada
+Play the day|Kunni o‘ynatish
+Plug it in, or it stops when the battery is low|Quvvatga ulang, aks holda batareya kamayganda to‘xtaydi
+Restart|Qayta ochish
+Restart it on the Mac to finish|Tugatish uchun Mac’da qayta oching
+Restart to update|Yangilash uchun qayta ochish
+Resume|Davom ettirish
+Right click|O‘ng tugma
+Runs out at about {}, before the reset at {}|Taxminan {} da tugaydi, yangilanish esa {} da
+Screen Recording is off|Ekranni yozish ruxsati yo‘q
+Sees goals. Control is not set up on it yet|Maqsadlarni ko‘radi. Boshqaruv hali sozlanmagan
+Set up|Sozlash
+Set up the fingerprint first.|Avval barmoq izini sozlang.
+Set up your fingerprint|Barmoq izini sozlang
+Sign in again.|Qayta kiring.
+Sign in first.|Avval kiring.
+Sign in to Agentum|Agentum’ga kiring
+Sign out|Chiqish
+Skills it loaded by itself|O‘zi yuklagan ko‘nikmalari
+Slide to move the pointer|Kursorni surish uchun barmoqni yuriting
+Some work is blocked|Ba’zi ishlar to‘silib qolgan
+Someone moved the mouse, so control from the phone ended.|Kimdir sichqonchani qimirlatdi, shuning uchun telefondan boshqaruv uzildi.
+Started|Boshlandi
+Starts at {}|{} da boshlanadi
+Tap to click. Two fingers scroll. Hold to drag|Teging: bosish. Ikki barmoq: aylantirish. Bosib turing: tortish
+Team|Jamoa
+The Mac did not answer. Check that it is on and Agentum is open.|Mac javob bermadi. U yoqiq va Agentum ochiqligini tekshiring.
+The Mac is on battery now.|Mac endi batareyada ishlayapti.
+The Mac is on power again.|Mac yana quvvatga ulandi.
+The Mac screen did not open in time.|Mac ekrani vaqtida ochilmadi.
+The connection was lost. The Mac may be offline, or it lost power.|Aloqa uzildi. Mac internetdan uzilgan yoki quvvatsiz qolgan bo‘lishi mumkin.
+The email address is not valid.|Email noto‘g‘ri yozilgan.
+The email or password is wrong.|Email yoki parol noto‘g‘ri.
+The fingerprint was not confirmed.|Barmoq izi tasdiqlanmadi.
+The free daily server limit is used up.|Serverning kunlik bepul limiti tugadi.
+The new version did not open, so the earlier one was brought back.|Yangi versiya ochilmadi, oldingisi qaytarildi.
+The password needs at least 8 characters.|Parol kamida 8 belgidan iborat bo‘lsin.
+The phone can reach it|Telefon unga ulana oladi
+The phone cannot move the pointer without it|Busiz telefon kursorni yurita olmaydi
+The phone cannot see the screen without it|Busiz telefon ekranni ko‘ra olmaydi
+The phone sees goals and gives new ones. Its data goes through your own account|Telefon maqsadlarni ko‘radi va yangisini beradi. Ma’lumot o‘z akkauntingiz orqali o‘tadi
+The request expired. Try again.|So‘rov eskirdi. Qayta urinib ko‘ring.
+The sign-in took too long. Try again.|Kirish vaqti tugadi. Qayta urinib ko‘ring.
+The update did not work|Yangilanmadi
+The update is not signed by Agentum. Nothing was installed.|Yangilanish imzosi noto‘g‘ri. Hech narsa o‘rnatilmadi.
+This agent cannot do that step.|Bu agent bu qadamni bajara olmaydi.
+This app|Shu ilova
+This browser cannot ask for a fingerprint, so it cannot open the Mac.|Bu brauzer barmoq izini so‘ray olmaydi, shuning uchun Mac’ni ocha olmaydi.
+This email already has an account. Press Sign in.|Bu email bilan akkaunt bor. Kirishni bosing.
+This email was opened another way. Sign in that way.|Bu email boshqa usul bilan ochilgan. O‘sha usul bilan kiring.
+This network blocks the direct connection. Try Wi-Fi or another network.|Bu tarmoq to‘g‘ridan-to‘g‘ri ulanishni to‘syapti. Wi-Fi yoki boshqa tarmoqni sinang.
+This one needs the full download|Bunisi uchun to‘liq yuklash kerak
+This step has already started.|Bu qadam boshlanib bo‘lgan.
+Timeline|Vaqt chizig‘i
+Too many failed tries. Wait 15 minutes.|Xato urinishlar ko‘p. 15 daqiqa kuting.
+Too many tries. Try again a little later.|Urinishlar ko‘payib ketdi. Birozdan keyin urinib ko‘ring.
+Trackpad|Trekpad
+Try again|Qayta urinish
+Turn off when everything is done|Hammasi tugagach o‘chirish
+Type on the Mac|Mac’ga yozing
+Update|Yangilash
+Update {}|Yangilash: {}
+Updates|Yangilanish
+Updating|Yangilanyapti
+Use the same Agentum account here and on the phone. It is separate from your Claude accounts.|Bu yerda va telefonda bitta Agentum akkauntidan foydalaning. U Claude hisoblaringizdan alohida.
+Use the same account as in Agentum on your Mac.|Mac’dagi Agentum’da ishlatgan akkauntingiz bilan kiring.
+Version {} is here|{} versiya chiqdi
+Version {} is ready|{} versiya tayyor
+What it did|Nima qildi
+Without internet the phone cannot reach it|Internetsiz telefon unga ulana olmaydi
+Work in the next hour|Keyingi bir soatdagi ish
+You are in control|Siz boshqaryapsiz
+You can still leave. Agents work, but the screen stays closed|Baribir ketsangiz bo‘ladi. Agentlar ishlaydi, ekran esa yopiq qoladi
+You have the newest version|Eng yangi versiya sizda
+screen covered|ekran yopilgan
+left running|ishlab turibdi
+“{}” wants to connect|“{}” ulanmoqchi
+{} files|{} ta fayl
+{} files changed. Your project has not changed yet|{} ta fayl o‘zgardi. Loyihangiz hali o‘zgarmagan
+{} free|{} tasi bo‘sh
+{} got this step|{} bu qadamni oldi
+{} needs you|{} tasi sizni kutyapti
+{} of 60 min|60 daqiqadan {}
+{} of about {} min|{} / taxminan {} daqiqa
+{} of {} files changed, {}|{} ta fayl o‘zgardi, jami {}, hajmi {}
+{} of {} min|{} / {} daqiqa
+{} of {} steps|{} / {} qadam
+{} working|{} tasi ishlayapti
+min|daq
+today at {}|bugun {} da
 yesterday|kecha
 tomorrow at {}|ertaga {} da
 January|yanvar

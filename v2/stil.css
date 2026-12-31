@@ -145,3 +145,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:transparent}body{user-
 .lb{animation:rise 700ms var(--out) backwards}
 @media (prefers-reduced-motion:reduce){.fsky .line,.sxx,.syy,.sec,.desk{transition:none!important}.toast{transition:opacity 200ms ease!important}}
 .app .compose :is(textarea,input):focus-visible,.app .field:focus-visible{outline:0}
+/* ===== 2.1 ===== */
+#team{position:fixed;left:232px;right:0;top:0;bottom:0;z-index:1;background:var(--bg);overflow:auto}#team[hidden]{display:none}#team>.tm{min-height:100%;box-sizing:border-box}
+.nav.upd{color:var(--acc);background:var(--soft)}.app .nav.upd .i{color:var(--acc)}.leave{max-width:560px;margin:0 auto;padding:54px 24px 40px}.leave .row{min-height:62px}.acct{max-width:360px;display:flex;flex-direction:column;gap:14px}.acct form{display:flex;flex-direction:column;gap:10px}.app .acct .field{height:44px;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:var(--bg);width:100%}.app .acct .field:focus{border-color:var(--acc)}
