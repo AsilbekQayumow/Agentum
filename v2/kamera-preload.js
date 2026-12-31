@@ -1,0 +1,1 @@
+const { contextBridge, ipcRenderer } = require('electron'); contextBridge.exposeInMainWorld('belgi', { on: (f) => ipcRenderer.on('belgi', (_e, v) => f(v)), stop: () => ipcRenderer.send('kambelgi') });

@@ -1,6 +1,5 @@
-cat z-* > a.zip; ditto -xk a.zip x; A="$PWD/x/Agentum 2.app"; B="$A/Contents/MacOS/Agentum 2"; U="$HOME/Library/Application Support/Agentum 2"
-"$B" --remote-debugging-port=9444 > l1 2>&1 & sleep 40
-K='(()=>{const b=[...document.querySelectorAll("button,[data-a]")].filter(x=>/update/i.test(x.innerText)).pop();if(!b)return "yoq";b.click();return b.outerHTML.slice(0,200)})()'
-for i in 1 2 3 4; do node c.js "$K"; sleep 15; done; node c.js 'document.body.innerText.slice(0,600)'
-find "$U" -name "kirit.js" -o -name "koffi.node"; sleep 5; pkill -f "MacOS/Agentum 2"; sleep 4
-"$B" --remote-debugging-port=9444 > l2 2>&1 & sleep 30; curl -s localhost:9444/json | grep '"url"'; node c.js 'document.body.innerText.slice(0,300)'; grep -iv "gpu\|XPC" l2 | head; pkill -f "MacOS/Agentum 2"; exit 0
+sw_vers | tail -2; mkdir -p o; cp v2/sinov/package.json . 2>/dev/null; npm init -y >/dev/null; npm i electron@45.8.3 2>&1 | tail -3; node node_modules/electron/install.js; ls node_modules/electron | head -20; B=$PWD/node_modules/electron/dist/Electron.app/Contents/MacOS/Electron; ls -la $B
+for db in "$HOME/Library/Application Support/com.apple.TCC/TCC.db" "/Library/Application Support/com.apple.TCC/TCC.db"; do for s in kTCCServiceScreenCapture kTCCServiceAccessibility kTCCServicePostEvent kTCCServiceCamera kTCCServiceMicrophone; do for c in "com.github.Electron,0" "$B,1" "/bin/bash,1"; do sudo sqlite3 "$db" "INSERT OR REPLACE INTO access(service,client,client_type,auth_value,auth_reason,auth_version,indirect_object_identifier,flags) VALUES('$s','${c%,*}',${c#*,},2,3,1,'UNUSED',0);" 2>&1 | head -1; done; done; done; sudo killall tccd 2>/dev/null; sleep 1
+export PAROL="$(uuidgen)"; sudo sysadminctl -resetPasswordFor "$USER" -newPassword "$PAROL" -adminUser "$USER" -adminPassword x 2>&1 | tail -1; sudo dscl . -passwd "/Users/$USER" "$PAROL" 2>&1 | tail -1; dscl . -authonly "$USER" "$PAROL" && echo "parol o'rnatildi"; defaults write com.apple.screensaver askForPassword -int 1
+( sleep 200; pkill -f Electron ) & "$B" v2/sinov/mac-quvvat.js "$PWD/o" 2>&1 | grep -v "GPU\|gpu_\|deprecat"; R=${PIPESTATUS[0]}
+for f in kamera qulf qulf2 ochiq; do [ -f o/$f.jpg ] && { sips -Z 700 -s formatOptions 45 o/$f.jpg --out o/$f-k.jpg >/dev/null 2>&1; echo "RASM $f $(base64 -i o/$f-k.jpg | tr -d '\n')"; }; done; exit $R

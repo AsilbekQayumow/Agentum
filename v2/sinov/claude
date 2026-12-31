@@ -1,0 +1,55 @@
+#!/usr/bin/env node
+// Soxta Claude Code. Haqiqiy oqim va ruxsat so'rovi shaklini takrorlaydi, lekin buyruqlarni HECH QACHON bajarmaydi:
+// ruxsat berilsa ham faqat fayl yozadi.
+const fs = require('fs'), path = require('path'), a = process.argv.slice(2);
+if (a[0] === 'auth') { console.log('{"loggedIn":true,"email":"t@t"}'); process.exit(); }
+const val = (k) => { const i = a.findIndex((x) => x === k || x.startsWith(k + '=')); return i < 0 ? '' : a[i].startsWith(k + '=') ? a[i].slice(k.length + 1) : a[i + 1]; };
+const S = JSON.parse(val('--settings')), K = Object.keys(JSON.parse(val('--json-schema')).properties)[0], H = S.hooks.PreToolUse[0].hooks[0], HOME = process.env.HOME;
+const sid = val('--resume') || 's' + Math.random().toString(36).slice(2), W = (ms) => new Promise((r) => setTimeout(r, ms));
+const out = (o) => console.log(JSON.stringify({ session_id: sid, ...o }));
+process.stdout.on('error', () => process.exit());
+async function tool(name, input) {
+  out({ type: 'assistant', message: { content: [{ type: 'tool_use', name, input }] } });
+  const r = await fetch(H.url, { method: 'POST', headers: { authorization: 'Bearer ' + process.env.AB_TOKEN }, body: JSON.stringify({ tool_name: name, tool_input: input, cwd: process.cwd() }) });
+  const j = (await r.json()).hookSpecificOutput; if (j.permissionDecision !== 'allow') return 'RAD: ' + j.permissionDecisionReason;
+  if (name === 'Write') { fs.mkdirSync(path.dirname(input.file_path), { recursive: true }); fs.writeFileSync(input.file_path, input.content); }
+  return 'RUXSAT';
+}
+const done = (d) => { out({ type: 'result', is_error: false, result: '', structured_output: d, usage: { output_tokens: 100 } }); process.exit(0); };
+const fail = (m) => { out({ type: 'result', is_error: true, result: m }); process.exit(1); };
+const T = (title, file, needs = [], x = '') => ({ title, role: 'developer', needs, done: [file + ' exists'], detail: `FILE ${file} ${x}`, why: 'because ' + title });
+let p = ''; process.stdin.on('data', (d) => { p += d; }).on('end', async () => {
+  out({ type: 'system', subtype: 'init' });
+  if (fs.existsSync(HOME + '/limit')) { out({ type: 'rate_limit_event', rate_limit_info: { status: 'rejected', resetsAt: Math.floor(Date.now() / 1000) + 3 } }); return fail('usage limit reached'); }
+  if (fs.existsSync(HOME + '/chiqqan')) return fail('Please run /login');
+  await W(60);
+  if (K === 'kind') {
+    const u = (p.match(/<user_text>\n([\s\S]*?)\n<\/user_text>/) || [])[1] || '';
+    if (/^SAVOL/.test(u)) return done({ kind: 'question', title: 'Javob', answer: '42', assumptions: [], tasks: [] });
+    if (/^NOANIQ/.test(u) && !p.includes('user answered')) return done({ kind: 'big', title: 'Noaniq', assumptions: [], tasks: [], question: { text: 'Qaysi biri?', options: ['A', 'B'] } });
+    if (/^KATTA/.test(u)) return done({ kind: 'big', title: 'Katta ish', assumptions: ['ranglar o‘zgarmaydi'], tasks: [T('Bir', 'a1.txt'), T('Ikki', 'b1.txt', [], u.includes('SEKIN') ? 'SEKIN' : ''), T('Uch', 'c1.txt', [1, 2])] });
+    if (/^UZUN/.test(u)) return done({ kind: 'big', title: 'Maktab saytini telefonga to‘liq moslash va yangi menyu qo‘shish', assumptions: [], tasks: ['Sahifalarni o‘rganish', 'Menyu dizaynini chizish', 'Menyuni yig‘ish', 'Qabul sahifasi', 'O‘qituvchilar ro‘yxati', 'Dars jadvali', 'Rasmlarni kichraytirish', 'Telefonda sinash', 'Matnlarni tekshirish', 'Tezlikni o‘lchash', 'Yo‘riqnoma yozish', 'Oxirgi tekshiruv'].map((x, i) => T(x, `u${i}.txt`, i ? [i] : [], 'SEKIN')) });
+    if (/^TOQNASH/.test(u)) return done({ kind: 'big', title: 'Toqnash', assumptions: [], tasks: [T('Bir', 'bir.txt', [], 'UMUMIY=men-bir'), T('Ikki', 'ikki.txt', [], 'UMUMIY=men-ikki SEKIN')] });
+    return done({ kind: 'small', title: 'Kichik ish', assumptions: [], tasks: [T('Yagona', 'k.txt', [], u)] });
+  }
+  if (K === 'summary') {
+    out({ type: 'assistant', message: { content: [{ type: 'text', text: 'Working on it. More.' }] } });
+    const st = `${HOME}/f-${sid}`; if (!p.includes('Your task') && fs.existsSync(st)) p += '\n' + fs.readFileSync(st, 'utf8'); else fs.writeFileSync(st, p);
+    if (p.includes('SEKIN')) await W(1500);
+    if (p.includes('SORA') && !p.includes('user answered')) return done({ summary: '', why: '', considered: [], question: { text: 'Rang qanday?', options: ['ko‘k', 'qizil'] } });
+    if (p.startsWith('Another task changed') || p.includes('Resolve the conflict')) { for (const f of fs.readdirSync('.').filter((x) => x.endsWith('.txt') && /^<<<<<<< /m.test(fs.readFileSync(x, 'utf8')))) await tool('Write', { file_path: path.resolve(f), content: f === 'umumiy.txt' ? 'men-bir va men-ikki\n' : fs.readFileSync(f, 'utf8').replace(/^(<{7}|={7}|>{7}).*\n/gm, '') }); return done({ summary: 'birlashtirdim', why: 'ikkalasi kerak', considered: [] }); }
+    const f = (p.match(/FILE (\S+)/) || [])[1], u = (p.match(/UMUMIY=(\S+)/) || [])[1]; let x = '';
+    if (p.includes('QIZIL')) x = await tool('Bash', { command: 'git push origin main' });
+    if (p.includes('SARIQ')) x = await tool('Bash', { command: 'npm install left-pad' });
+    if (p.includes('KALIT') && !p.includes('Remove it')) x = 'ghp_' + 'a'.repeat(36);
+    const good = !p.includes('YOMON') || (p.includes('check found') && !p.includes('DOIM'));
+    if (f) await tool('Write', { file_path: path.resolve(f), content: `${good ? 'yaxshi' : 'yomon'} ${sid} ${x} ${(p.match(/added while you were working:\n(.*)/) || ['', ''])[1]}\n` });
+    if (u) await tool('Write', { file_path: path.resolve('umumiy.txt'), content: u + '\n' });
+    return done({ summary: 'qildim', why: 'shunday qulay', considered: ['boshqa yo‘l: sekin'], remember: [] });
+  }
+  if (K === 'checks') return done({ checks: [{ n: 1, ok: p.includes('+yomon') ? 'no' : p.includes('KOZ') ? 'look' : 'yes', note: 'ochib ko‘rdim' }], problems: [], lesson: p.includes('+yomon') ? 'Faylga yomon yozma' : '' });
+  if (K === 'action') return done(p.includes('DOIM') ? { action: 'ask', why: 'x', question: { text: 'Davom etaymi?', options: ['ha', 'yo‘q'] } } : { action: 'retry', why: 'boshqacha', detail: 'FILE k.txt' });
+  if (K === 'problems') { const m = HOME + '/raqib', b = p.includes('RAQIB') && !fs.existsSync(m); if (b) fs.writeFileSync(m, '1'); return done({ problems: b ? [{ title: 'Bo‘sh joy xatosi', how: 'och', serious: true }] : [] }); }
+  if (K === 'reply') return done({ reply: 'Mayli', keep: p.includes('OLIB') ? [] : [1, 2, 3, 4, 5], tasks: [T('Qo‘shimcha', 'd1.txt')], assumptions: [] });
+  done({});
+});
