@@ -1,0 +1,17 @@
+{
+  "name": "agentum-2",
+  "productName": "Agentum 2",
+  "version": "2.0.0",
+  "private": true,
+  "main": "main.js",
+  "description": "Maqsad bering, natija oling",
+  "author": "Agentum",
+  "devDependencies": { "electron": "45.8.3", "electron-builder": "26.18.0" },
+  "build": {
+    "appId": "uz.agentum.ikki",
+    "files": ["*.js", "index.html", "stil.css", "img/**", "agentlar/**"],
+    "directories": { "output": "tayyor" },
+    "mac": { "category": "public.app-category.developer-tools", "identity": null, "icon": "img/icon.png", "minimumSystemVersion": "12.0" },
+    "asarUnpack": ["agentlar/**"]
+  }
+}
