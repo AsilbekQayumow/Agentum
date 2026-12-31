@@ -1,5 +1,20 @@
 // Ilova matni inglizcha yoziladi, o'zbekchasi shu yerdan olinadi. {} o'rniga qiymat tushadi
-const UZ = Object.fromEntries(`Controlled from your phone|Telefoningizdan boshqarilyapti
+const UZ = Object.fromEntries(`macOS permissions|macOS ruxsatlari
+The phone can see and control this Mac.|Telefon bu Mac’ni ko‘ra oladi va boshqara oladi.
+Without these the phone cannot see or control this Mac. Give them once, while you are next to it.|Bularsiz telefon Mac’ni ko‘ra ham, boshqara ham olmaydi. Mac yonida turib, bir marta bering.
+Screen Recording|Ekranni yozish (Screen Recording)
+The phone sees this screen|Telefon shu ekranni ko‘radi
+Accessibility|Maxsus imkoniyatlar (Accessibility)
+The phone moves the pointer and types|Telefon kursorni yuritadi va yozadi
+Automation|Avtomatlashtirish (Automation)
+Turns the Mac off and locks it when you ask|Siz so‘raganda Mac’ni o‘chiradi va qulflaydi
+Allowed|Berilgan
+Ask now|Hozir so‘rash
+Press Allow. System Settings opens at the right place.|“Ruxsat berish”ni bosing. Tizim sozlamalari kerakli joyda ochiladi.
+Turn on the switch next to Agentum 2. If it is not in the list, press + and choose it in Applications.|Agentum 2 yonidagi tugmani yoqing. Ro‘yxatda bo‘lmasa, + ni bosib, uni Applications’dan tanlang.
+After Screen Recording, open Agentum again. Goals go on from where they were.|Ekranni yozishga ruxsat bergach, Agentum’ni qayta oching. Ishlar kelgan joyidan davom etadi.
+I turned it on. Restart Agentum|Yoqdim. Agentum’ni qayta ochish
+Controlled from your phone|Telefoningizdan boshqarilyapti
 Agentum is working|Agentum ishlayapti
 Press Control, Option and U to take the Mac back|Mac’ni qaytarib olish uchun Control, Option va U ni bosing
 {} goal in progress|{} ta maqsad ustida ishlanyapti

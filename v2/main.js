@@ -1,5 +1,5 @@
 // Agentum 2, asosiy jarayon: oyna, menyu satri, ruxsat tasdig'i va dvigatel orasidagi ko'prik
-const { app, BrowserWindow, ipcMain, dialog, shell, Notification, Tray, Menu, nativeImage, globalShortcut, powerSaveBlocker, clipboard, powerMonitor, safeStorage, nativeTheme, systemPreferences } = require('electron');
+const { app, BrowserWindow, desktopCapturer, ipcMain, dialog, shell, Notification, Tray, Menu, nativeImage, globalShortcut, powerSaveBlocker, clipboard, powerMonitor, safeStorage, nativeTheme, systemPreferences } = require('electron');
 const { execFile } = require('child_process');
 const fs = require('fs'), path = require('path');
 const { Engine } = require('./engine');
@@ -32,7 +32,7 @@ async function check() {
   if (claude) { const [a, b] = await Promise.all([E.auth(1), E.auth(2)]); auth = { 1: a, 2: b }; } refresh();
 }
 
-const state = () => ({ ...E.view(), pages: [...E.runs.values()].filter((x) => web?.views.get(x.key)?.view.webContents.getURL()).map((x) => x.key), auth, tools, version: VERSION, upd, away: away?.view(), account: account?.view(), cloud: cloud?.view(), dark: nativeTheme.shouldUseDarkColors, mac, login: mac ? app.getLoginItemSettings().openAtLogin : false });
+const state = () => ({ ...E.view(), pages: [...E.runs.values()].filter((x) => web?.views.get(x.key)?.view.webContents.getURL()).map((x) => x.key), auth, tools, version: VERSION, upd, away: away && { ...away.view(), auto: E.read('ruxsat.json', {}).auto || '', asked }, account: account?.view(), cloud: cloud?.view(), dark: nativeTheme.shouldUseDarkColors, mac, login: mac ? app.getLoginItemSettings().openAtLogin : false });
 function push() {
   timer = null; const s = state(); lines?.refresh(); for (const w of [win, quick]) if (w && !w.isDestroyed()) w.webContents.send('state', s);
   const need = E.goals.filter((g) => g.ask || g.status === 'ready').length; tray?.setTitle(need ? ` ${need}` : ''); app.dock?.setBadge(E.goals.some((g) => g.ask) ? String(E.goals.filter((g) => g.ask).length) : '');
@@ -80,7 +80,7 @@ async function getUpdate() {
   try { let last = 0; await UP.install(UP.found, (p) => { if (p - last > 0.02 || p === 1) { last = p; setUpd({ part: p }); } }); setUpd({ state: 'ready' }); } catch (e) { setUpd({ state: 'error', error: e.message }); }
 }
 // ---------- telefon ----------
-let lines, phone; const cutS = (s, n) => String(s || '').slice(0, n);
+let lines, phone, asked = false; const cutS = (s, n) => String(s || '').slice(0, n);
 // Telefon Mac bilan bir xil holatni ko'radi. Akkaunt orqali (sekin) yo'lda og'ir qismlari qisqartiriladi
 function phoneState(slow) {
   const v = state(), gs = v.goals.slice(0, slow ? 20 : 120), W = [win, quick].some((w) => w && !w.isDestroyed() && w.isVisible());
@@ -102,12 +102,20 @@ function link() {
   phone = phoneApi({ E, API: { ...API, dirOf, refresh, backHome: () => away.back() }, web: () => web, remote: () => away.remote, home: process.env.AB_UY || app.getPath('home') });
   cloud = new Cloud({ account, store: E.read('bulut.json', {}), save: (v) => E.write('bulut.json', v), state: () => phoneState(true), call: phoneCall, alert: alerts, direct: (d) => lines.has(d), name: HOST, changed: refresh }); cloud.onAsk = () => { show(); win.webContents.send('go', { page: 'settings', set: 'phone' }); };
   account.restore().catch(() => {});
+  // Ruxsat Tizim sozlamalarida berilgach, ekrandagi holat o'zi yangilanadi
+  let was = ''; setInterval(() => { const c = away.checks(), t = `${c.screen}${c.hands}`; if (t !== was) { was = t; refresh(); } }, 2000);
 }
 
 const API = {
   team: () => E.team2(), give: (id, t, w) => E.give(id, t, w), hold: (w, on) => E.hold(w, on),
   leave: () => away.leave(), awaySet: (o) => away.set(o), unphone: (id) => { away.remote.remove(id); lines.close(id); cloud.remove(id); },
-  allowMac: (k) => { if (k === 'screen') shell.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture'); else { if (mac) systemPreferences.isTrustedAccessibilityClient(true); shell.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility'); } },
+  allowMac: async (k) => {
+    const open = (p) => mac && shell.openExternal(`x-apple.systempreferences:com.apple.preference.security?Privacy_${p}`);
+    // Avval so'rov yuboriladi: shunda macOS Agentum'ni ro'yxatga o'zi qo'shadi va foydalanuvchi uni qidirib yurmaydi
+    if (k === 'screen') { if (mac) await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: 1, height: 1 } }).catch(() => {}); asked = true; refresh(); return void open('ScreenCapture'); }
+    if (k === 'hands') { if (mac) systemPreferences.isTrustedAccessibilityClient(true); return void open('Accessibility'); }
+    if (k === 'auto') { const ok = !mac || await new Promise((r) => execFile('osascript', ['-e', 'tell application "System Events" to get name of current user'], { timeout: 90000 }, (e) => r(!e))); E.write('ruxsat.json', { auto: ok ? 'ok' : 'no' }); refresh(); if (!ok) open('Automation'); }
+  },
   account: async (op, a = {}) => { if (op === 'in') return account.signIn(a.email, a.password); if (op === 'up') return account.signUp(a.email, a.password, a.name); if (op === 'google') return account.signInWith('google'); if (op === 'reset') return account.reset(a.email); if (op === 'out') { for (const l of [...lines.all.values()]) lines.drop(l); cloud.set(false); account.signOut(); } },
   cloud: (op, id) => { if (op === 'on' && !account.user) throw new Error('Sign in first.'); if (op === 'on' || op === 'off') { if (op === 'off') for (const l of [...lines.all.values()]) lines.drop(l); return cloud.set(op === 'on'); } if (op === 'allow' || op === 'deny') return cloud.allow(id, op === 'allow'); },
   update: (op) => (op === 'check' ? lookUpdate(true) : op === 'get' ? getUpdate() : op === 'restart' ? (quitting = true, app.relaunch(), app.quit()) : null),

@@ -19,7 +19,9 @@ class Away {
     powerMonitor.on('suspend', () => this.remote.close('sleep'));
     for (const ev of ['display-added', 'display-removed', 'display-metrics-changed']) screen.on(ev, () => { if (this.mode !== 'home') this.cover(); });
   }
-  checks() { const phones = this.remote.view().phones; return { power: !powerMonitor.isOnBatteryPower(), online: net.isOnline(), phone: phones.length > 0, phoneName: phones[0]?.name || '', screen: !MAC || systemPreferences.getMediaAccessStatus('screen') === 'granted', hands: !MAC || systemPreferences.isTrustedAccessibilityClient(false) }; }
+  // Sinovda ruxsatlar holatini berish mumkin: AB_RUXSAT="screen,hands" (berilganlari)
+  checks() { const fake = process.env.AB_RUXSAT; if (fake !== undefined) return { ...this.real(), screen: fake.includes('screen'), hands: fake.includes('hands') }; return this.real(); }
+  real() { const phones = this.remote.view().phones; return { power: !powerMonitor.isOnBatteryPower(), online: net.isOnline(), phone: phones.length > 0, phoneName: phones[0]?.name || '', screen: !MAC || systemPreferences.getMediaAccessStatus('screen') === 'granted', hands: !MAC || systemPreferences.isTrustedAccessibilityClient(false) }; }
   view() { return { mode: this.mode, opts: this.opts, checks: this.checks(), remote: this.remote.view() }; }
   set(o) { for (const k of ['cover', 'off']) if (typeof o[k] === 'boolean') this.opts[k] = o[k]; if (this.mode !== 'home') this.cover(); this.changed(); }
   leave() { if (this.mode !== 'home') return; this.mode = 'away'; this.block = powerSaveBlocker.start(MAC ? 'prevent-display-sleep' : 'prevent-app-suspension'); this.cover(); this.sync(); }
