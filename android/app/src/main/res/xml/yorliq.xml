@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+  <shortcut android:shortcutId="yangi" android:enabled="true" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/yangi_q"><intent android:action="uz.agentum.YANGI" android:targetPackage="uz.agentum.ikki" android:targetClass="uz.agentum.ikki.Oyna" /></shortcut>
+  <shortcut android:shortcutId="mac" android:enabled="true" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/mac_q"><intent android:action="uz.agentum.MAC" android:targetPackage="uz.agentum.ikki" android:targetClass="uz.agentum.ikki.Oyna" /></shortcut>
+</shortcuts>

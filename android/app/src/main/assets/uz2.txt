@@ -1,0 +1,104 @@
+Projects|Loyihalar
+Direct|To‘g‘ridan-to‘g‘ri
+Direct, encrypted|To‘g‘ridan-to‘g‘ri, shifrlangan
+Through the account|Akkaunt orqali
+Through the account. The direct line is being tried|Akkaunt orqali. To‘g‘ridan-to‘g‘ri yo‘l ochilyapti
+No answer|Javob yo‘q
+Looking for your Mac|Mac’ingiz qidirilyapti
+Connect your Mac|Mac’ingizni ulang
+Open Agentum on the Mac.|Mac’da Agentum’ni oching.
+In Settings, Phone, sign in with this account.|Sozlamalar, Telefon bo‘limida shu akkaunt bilan kiring.
+Turn on Connect phones.|“Telefonlarni ulash”ni yoqing.
+Seen {}|Oxirgi marta: {}
+Waiting for the browser|Brauzer kutilyapti
+Return to Agentum|Agentum’ga qaytish
+Done|Tayyor
+I have an account|Akkauntim bor
+Forgot password|Parolni unutdim
+If this email has an account, a letter is on its way.|Bu email bilan akkaunt bo‘lsa, xat yuborildi.
+Account not found.|Akkaunt topilmadi.
+This account is turned off.|Bu akkaunt o‘chirilgan.
+Something went wrong. Try again.|Nimadir xato ketdi. Qayta urinib ko‘ring.
+The connection was lost. Try again.|Aloqa uzildi. Qayta urinib ko‘ring.
+The direct connection did not open.|To‘g‘ridan-to‘g‘ri ulanish ochilmadi.
+This network blocks the direct connection. Work goes on through your account.|Bu tarmoq to‘g‘ridan-to‘g‘ri ulanishni to‘syapti. Ish akkaunt orqali davom etadi.
+This needs the direct connection. Try again on another network.|Buning uchun to‘g‘ridan-to‘g‘ri ulanish kerak. Boshqa tarmoqda urinib ko‘ring.
+This is too big for the slow connection. Wait for the direct one.|Bu sekin yo‘l uchun juda katta. To‘g‘ridan-to‘g‘ri ulanishni kuting.
+The page opens over the direct connection. It is being set up.|Sahifa to‘g‘ridan-to‘g‘ri ulanish orqali ochiladi. U sozlanyapti.
+Then Terminal, risky permissions and the Mac screen open only with your finger.|Shundan keyin terminal, xavfli ruxsatlar va Mac ekrani faqat barmog‘ingiz bilan ochiladi.
+The fingerprint is ready|Barmoq izi tayyor
+Add a fingerprint in the phone’s settings first.|Avval telefon sozlamalarida barmoq izini qo‘shing.
+Your fingerprints changed on this phone. Set it up again.|Telefondagi barmoq izlari o‘zgargan. Qaytadan sozlang.
+Confirm this with your fingerprint.|Buni barmoq izingiz bilan tasdiqlang.
+Confirm with fingerprint|Barmoq izi bilan tasdiqlash
+Allow with your fingerprint|Barmoq izi bilan ruxsat berish
+Save the result to this phone|Natijani shu telefonga saqlash
+Save the project to this phone|Loyihani shu telefonga saqlash
+Save to this phone|Shu telefonga saqlash
+Save it to the phone to open it.|Ochish uchun telefonga saqlang.
+Saved to Downloads|Yuklanmalarga saqlandi
+Packing the files|Fayllar yig‘ilyapti
+The files could not be packed.|Fayllarni yig‘ib bo‘lmadi.
+No app on this phone opens it.|Bu telefonda uni ochadigan ilova yo‘q.
+Open|Ochish
+Share|Ulashish
+Open the project|Loyihani ochish
+Sign in on the Mac|Mac’da kirish
+Tap the place|Joyini bosing
+Find a file|Fayl qidirish
+Page|Sahifa
+Opening|Ochilyapti
+Agents need you|Agentlar sizni kutyapti
+Results|Natijalar
+Instant alerts|Darhol xabar
+Watching the agents|Agentlar kuzatilyapti
+Shows at once when an agent needs you. Uses a little battery. Without it, a check every 15 minutes|Agent sizni kutsa, darhol ko‘rsatadi. Batareyani ozgina ko‘proq ishlatadi. Yoqilmasa, 15 daqiqada bir tekshiradi
+Start with an empty folder|Bo‘sh papka bilan boshlash
+Create on the Mac|Mac’da yaratish
+Choose a folder on the Mac|Mac’dagi papkani tanlash
+Home folder|Uy papkasi
+No folders inside|Ichida papka yo‘q
+Add this folder|Shu papkani qo‘shish
+Add this folder?|Shu papka qo‘shilsinmi?
+This folder cannot be opened from the phone.|Bu papkani telefondan ochib bo‘lmaydi.
+Choose a folder inside, not the whole home folder.|Butun uy papkasini emas, ichidagi birini tanlang.
+A folder with this name already exists.|Bunday nomli papka bor.
+Write a name.|Nom yozing.
+Open the terminal for 10 minutes?|Terminal 10 daqiqaga ochilsinmi?
+Run this command?|Shu buyruq bajarilsinmi?
+Change this command?|Buyruq o‘zgartirilsinmi?
+Save|Saqlash
+Shown in the list of projects|Loyihalar ro‘yxatida ko‘rinadi
+Off|O‘chiq
+Control the Mac|Mac’ni boshqarish
+Uncover the Mac|Mac pardasini olish
+Time, steps, agents|Vaqt, qadamlar, agentlar
+What needs your answer|Nimaga ruxsat so‘raladi
+This phone|Shu telefon
+Fingerprint, alerts, look|Barmoq izi, xabarlar, ko‘rinish
+Fingerprint|Barmoq izi
+Terminal, risky permissions and the Mac screen open with it|Terminal, xavfli ruxsatlar va Mac ekrani shu bilan ochiladi
+Not set up yet|Hali sozlanmagan
+Set up again|Qayta sozlash
+Opens only with your fingerprint|Faqat barmoq izingiz bilan ochiladi
+Allow it in System Settings on the Mac|Mac’da Tizim sozlamalarida ruxsat bering
+The Mac is covered. Agents keep working.|Mac ekrani yopildi. Agentlar ishlayapti.
+Terminal opened on the Mac. Finish the sign-in there.|Mac’da Terminal ochildi. Kirishni o‘sha yerda tugating.
+Publishing, sending, changing things outside the project. With your fingerprint|Chop etish, yuborish, loyihadan tashqarini o‘zgartirish. Barmoq izingiz bilan
+Like the phone|Telefondek
+Agentum account|Agentum akkaunti
+Connected Mac|Ulangan Mac
+Sign out?|Chiqasizmi?
+The Mac keeps working. You can sign in again any time.|Mac ishlayveradi. Istalgan payt qayta kirishingiz mumkin.
+Mac: version {} is here|Mac: {} versiya chiqdi
+Installing|O‘rnatilyapti
+{} of {} to download|{} yuklanadi, ilova hajmi {}
+Allow Agentum to install its own updates|Agentum’ga o‘z yangilanishini o‘rnatishga ruxsat bering
+Only the parts that changed are downloaded|Faqat o‘zgargan qismlari yuklanadi
+The Mac app is restarting|Mac ilovasi qayta ochilyapti
+Allow|Ruxsat berish
+Keyboard|Klaviatura
+{} on Account {}|{}, {}-akkaunt
+What did not work|Nima ishlamadi
+This file cannot be opened.|Bu faylni ochib bo‘lmadi.
+Edits|O‘zgardi

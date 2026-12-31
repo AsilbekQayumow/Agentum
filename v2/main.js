@@ -3,6 +3,7 @@ const { app, BrowserWindow, ipcMain, dialog, shell, Notification, Tray, Menu, na
 const { execFile } = require('child_process');
 const fs = require('fs'), path = require('path');
 const { Engine } = require('./engine');
+const { Lines } = require('./liniya'), { phoneApi } = require('./telefon');
 const { Browser } = require('./brauzer');
 const { T } = require('./til');
 const { Account } = require('./hisob'), { Cloud } = require('./bulut'), { Away } = require('./ketdim');
@@ -33,7 +34,7 @@ async function check() {
 
 const state = () => ({ ...E.view(), pages: [...E.runs.values()].filter((x) => web?.views.get(x.key)?.view.webContents.getURL()).map((x) => x.key), auth, tools, version: VERSION, upd, away: away?.view(), account: account?.view(), cloud: cloud?.view(), dark: nativeTheme.shouldUseDarkColors, mac, login: mac ? app.getLoginItemSettings().openAtLogin : false });
 function push() {
-  timer = null; const s = state(); for (const w of [win, quick]) if (w && !w.isDestroyed()) w.webContents.send('state', s);
+  timer = null; const s = state(); lines?.refresh(); for (const w of [win, quick]) if (w && !w.isDestroyed()) w.webContents.send('state', s);
   const need = E.goals.filter((g) => g.ask || g.status === 'ready').length; tray?.setTitle(need ? ` ${need}` : ''); app.dock?.setBadge(E.goals.some((g) => g.ask) ? String(E.goals.filter((g) => g.ask).length) : '');
   const awake = busy() || E.goals.some((g) => g.status === 'planned'); if (awake && blocker == null) blocker = powerSaveBlocker.start('prevent-app-suspension'); if (!awake && blocker != null) { powerSaveBlocker.stop(blocker); blocker = null; }
 }
@@ -79,30 +80,36 @@ async function getUpdate() {
   try { let last = 0; await UP.install(UP.found, (p) => { if (p - last > 0.02 || p === 1) { last = p; setUpd({ part: p }); } }); setUpd({ state: 'ready' }); } catch (e) { setUpd({ state: 'error', error: e.message }); }
 }
 // ---------- telefon ----------
-const PHONE = { add: (p, t) => API.add(p, t), steer: (id, t) => API.steer(id, t), answer: (id, t) => API.answer(id, t), message: (id, t, x) => API.message(id, t, x), give: (id, t, w) => E.give(id, t, w), hold: (w, on) => E.hold(w, !!on), pause: (id) => API.pause(id), resume: (id) => API.resume(id), accept: (id) => API.accept(id), discard: (id) => API.discard(id), undo: (id) => API.undo(id), update: () => getUpdate(),
-  permit: (id, v) => { const x = E.perms.get(id); if (!x) throw new Error('This request is already closed.'); if (x.ask.level === 'red' && v !== 'deny') throw new Error('Allow this on the Mac. Open its screen with Control.'); E.permit(id, v === 'always' ? 'always' : v === 'deny' ? 'deny' : 'once'); } };
-async function phoneCall(name, args, device) { if (name === 'remote') return away.remote.call(device, String(args[0]), args[1] || {}); if (!Object.hasOwn(PHONE, name)) throw new Error('Unknown action.'); return (await PHONE[name](...args)) ?? null; }
-function phoneState() {
-  const v = E.view(), cut = (s, n) => String(s || '').slice(0, n), gs = v.goals.filter((g) => g.status !== 'discarded').slice(0, 30);
-  return { v: 2, version: VERSION, lang: v.settings.lang, dark: v.settings.theme, paused: v.paused, power: pw, away: { mode: away.mode, phones: away.remote.view().phones.length, cover: away.opts.cover }, upd: { state: upd.state, v: upd.v, files: upd.files, bytes: upd.bytes }, projects: v.projects.map(({ id, name, used }) => ({ id, name, used })), team: E.team2(),
-    goals: gs.map((g) => ({ id: g.id, project: g.project, title: g.title, status: g.status, ask: g.ask && { id: g.ask.id, kind: g.ask.kind, what: g.ask.what, level: g.ask.level, text: cut(g.ask.text, 700), options: g.ask.options }, live: cut(g.live, 200), answer: cut(g.answer, 4000), at: g.at, startAt: g.startAt, doneAt: g.doneAt, acceptedAt: g.acceptedAt, limit: g.limit, assumptions: (g.assumptions || []).slice(0, 5), look: (g.look || []).slice(0, 6), changed: (g.changed || []).length, tasks: g.tasks.map((t) => ({ id: t.id, title: t.title, role: t.role, status: t.status, waits: t.waits, live: cut(t.live, 160), summary: cut(t.summary, 500), checks: (t.checks || []).map((c) => ({ text: cut(c.text, 160), ok: c.ok })) })) })) };
+let lines, phone; const cutS = (s, n) => String(s || '').slice(0, n);
+// Telefon Mac bilan bir xil holatni ko'radi. Akkaunt orqali (sekin) yo'lda og'ir qismlari qisqartiriladi
+function phoneState(slow) {
+  const v = state(), gs = v.goals.slice(0, slow ? 20 : 120), W = [win, quick].some((w) => w && !w.isDestroyed() && w.isVisible());
+  return { v: 3, alert: alerts(), version: VERSION, name: HOST, os: mac ? 'mac' : 'linux', settings: v.settings, projects: v.projects.map((p) => ({ ...p, root: p.root.replace(app.getPath('home'), '~') })), roles: v.roles, memory: v.memory.slice(-120), always: v.always, limits: v.limits, box: v.box, auth: v.auth, tools: v.tools, paused: v.paused, power: pw, pages: v.pages, login: v.login, open: W,
+    upd: { state: upd.state, v: upd.v, files: upd.files, all: upd.all, bytes: upd.bytes, part: upd.part, notes: upd.notes, error: upd.error, at: upd.at, shell: upd.shell }, away: { mode: away.mode, opts: away.opts, checks: away.view().checks, phones: away.remote.view().phones.map((p) => p.id), control: !!away.remote.session },
+    cmds: Object.fromEntries(Object.entries(v.cmds).map(([k, c]) => [k, { ...c, out: c.out.slice(slow ? -1500 : -12000) }])),
+    goals: slow ? gs.map((g) => ({ ...g, answer: cutS(g.answer, 6000), changed: (g.changed || []).slice(0, 40), tasks: g.tasks.map((t) => ({ ...t, files: undefined, summary: cutS(t.summary, 500) })) })) : gs };
 }
+const alerts = () => E.goals.filter((g) => g.ask || g.status === 'ready' || (g.status === 'answered' && Date.now() - (g.doneAt || 0) < 864e5)).slice(0, 12).map((g) => ({ g: g.id, k: g.ask ? g.ask.kind : g.status, a: g.ask?.id || '', what: g.ask?.what, title: cutS(g.title, 90), text: g.ask ? cutS(g.ask.text, 200) : '', at: g.readyAt || g.doneAt || g.at }));
+const HOST = require('os').hostname().replace(/\.local$/, '');
+async function phoneCall(name, args, device, l) { if (name === 'line') return lines.open(device, args[0]); if (name === 'hi') return null; return phone(name, args, device, l); }
 const secret = (f) => ({ get: () => { try { return JSON.parse(safeStorage.decryptString(fs.readFileSync(path.join(app.getPath('userData'), f)))); } catch { return null; } }, set: (v) => { const p = path.join(app.getPath('userData'), f); if (v === null) return fs.rmSync(p, { force: true }); if (!safeStorage.isEncryptionAvailable()) { if (process.env.AB_SINOV) return; throw new Error('The Mac keychain is locked.'); } fs.writeFileSync(p, safeStorage.encryptString(JSON.stringify(v)), { mode: 0o600 }); } });
 function link() {
   const cfg = JSON.parse(fs.readFileSync(path.join(__dirname, 'hisob.json'), 'utf8'));
   account = new Account({ config: cfg, auth: process.env.AB_SERVER, db: process.env.AB_SERVER, store: secret('hisob.bin'), changed: refresh, open: (u) => shell.openExternal(u), lang: () => E.settings.lang });
-  away = new Away({ store: secret('masofa.bin'), origins: [process.env.AB_SAYT || SITE], tr: (x) => L(x), busy: () => ({ working: E.goals.filter((g) => LIVE.includes(g.status)).length }), changed: refresh, notify: (_k, m) => { if (Notification.isSupported()) new Notification({ title: 'Agentum', body: L(m) }).show(); }, shutdown: () => execFile('osascript', ['-e', 'tell application "System Events" to shut down'], () => {}), hands: process.env.AB_SINOV ? () => {} : undefined,
+  away = new Away({ store: secret('masofa.bin'), origins: [process.env.AB_SAYT || SITE], tr: (x) => L(x), busy: () => ({ working: E.goals.filter((g) => LIVE.includes(g.status)).length }), changed: refresh, notify: (_k, m) => { if (Notification.isSupported()) new Notification({ title: 'Agentum', body: L(m) }).show(); }, shutdown: () => execFile('osascript', ['-e', 'tell application "System Events" to shut down'], () => {}), hands: process.env.AB_SINOV ? (o) => console.log('QOL', JSON.stringify(o)) : undefined,
     approve: async (name) => { show(); if (process.env.AB_SINOV) return true; const r = await dialog.showMessageBox(win, { type: 'warning', message: L('Let this phone control the Mac?'), detail: `${name}\n\n${L('It will see the screen and use the pointer and keyboard, each time with its fingerprint. Allow it only if you are setting it up yourself right now.')}`, buttons: [L('Do not allow'), L('Allow')], defaultId: 0, cancelId: 0 }); return r.response === 1 && await sure(name); } });
-  cloud = new Cloud({ account, store: E.read('bulut.json', {}), save: (v) => E.write('bulut.json', v), state: phoneState, call: phoneCall, name: require('os').hostname().replace(/\.local$/, ''), changed: refresh }); cloud.onAsk = () => { show(); win.webContents.send('go', { page: 'settings', set: 'phone' }); };
+  lines = new Lines({ sign: (x) => away.remote.sign(x), ice: away.remote.ice, call: phoneCall, state: () => phoneState(false), changed: refresh });
+  phone = phoneApi({ E, API: { ...API, dirOf, refresh, backHome: () => away.back() }, web: () => web, remote: () => away.remote, home: process.env.AB_UY || app.getPath('home') });
+  cloud = new Cloud({ account, store: E.read('bulut.json', {}), save: (v) => E.write('bulut.json', v), state: () => phoneState(true), call: phoneCall, alert: alerts, direct: (d) => lines.has(d), name: HOST, changed: refresh }); cloud.onAsk = () => { show(); win.webContents.send('go', { page: 'settings', set: 'phone' }); };
   account.restore().catch(() => {});
 }
 
 const API = {
   team: () => E.team2(), give: (id, t, w) => E.give(id, t, w), hold: (w, on) => E.hold(w, on),
-  leave: () => away.leave(), awaySet: (o) => away.set(o), unphone: (id) => { away.remote.remove(id); cloud.remove(id); },
+  leave: () => away.leave(), awaySet: (o) => away.set(o), unphone: (id) => { away.remote.remove(id); lines.close(id); cloud.remove(id); },
   allowMac: (k) => { if (k === 'screen') shell.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture'); else { if (mac) systemPreferences.isTrustedAccessibilityClient(true); shell.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility'); } },
-  account: async (op, a = {}) => { if (op === 'in') return account.signIn(a.email, a.password); if (op === 'up') return account.signUp(a.email, a.password, a.name); if (op === 'google') return account.signInWith('google'); if (op === 'reset') return account.reset(a.email); if (op === 'out') { cloud.set(false); account.signOut(); } },
-  cloud: (op, id) => { if (op === 'on' && !account.user) throw new Error('Sign in first.'); if (op === 'on' || op === 'off') return cloud.set(op === 'on'); if (op === 'allow' || op === 'deny') return cloud.allow(id, op === 'allow'); },
+  account: async (op, a = {}) => { if (op === 'in') return account.signIn(a.email, a.password); if (op === 'up') return account.signUp(a.email, a.password, a.name); if (op === 'google') return account.signInWith('google'); if (op === 'reset') return account.reset(a.email); if (op === 'out') { for (const l of [...lines.all.values()]) lines.drop(l); cloud.set(false); account.signOut(); } },
+  cloud: (op, id) => { if (op === 'on' && !account.user) throw new Error('Sign in first.'); if (op === 'on' || op === 'off') { if (op === 'off') for (const l of [...lines.all.values()]) lines.drop(l); return cloud.set(op === 'on'); } if (op === 'allow' || op === 'deny') return cloud.allow(id, op === 'allow'); },
   update: (op) => (op === 'check' ? lookUpdate(true) : op === 'get' ? getUpdate() : op === 'restart' ? (quitting = true, app.relaunch(), app.quit()) : null),
   state, check, log: (id) => E.log(id), changes: (id, t) => E.changes(id, t), why: (id, f) => E.why(id, f),
   add: (p, text, o = {}) => E.add(p, text, { files: (o.files || []).filter((f) => path.dirname(String(f)) === path.join(E.home, 'fayllar')), startAt: +o.startAt || 0 }),

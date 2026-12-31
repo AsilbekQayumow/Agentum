@@ -15,20 +15,28 @@ class Remote {
   view() { return { on: !!this.session, phone: this.session?.phone || '', since: this.session?.at || 0, phones: Object.entries(this.phones).map(([id, p]) => ({ id, name: p.name, at: p.at })) }; }
   async call(phone, name, a = {}) {
     if (!phone) throw new Error('This phone is not paired.');
-    if (name === 'info') return { mac: this.pub(), ready: !!this.phones[phone], cred: this.phones[phone]?.cred || '', state: this.state(), ice: this.ice };
+    if (name === 'info') return { mac: this.pub(), ready: !!this.phones[phone], kind: this.phones[phone]?.kind || '', cred: this.phones[phone]?.cred || '', state: this.state(), ice: this.ice };
     if (name === 'register') return this.register(phone, a); if (name === 'ask') return this.ask(phone); if (name === 'open') return this.open(phone, a);
+    if (name === 'forget') { this.remove(phone); return true; }
     if (name === 'close') { if (this.session?.phone === phone) this.close('phone'); return true; }
     throw new Error('Unknown action.');
   }
   // Barmoq izi kaliti bir marta, Mac oldida tasdiqlab ro'yxatga olinadi
-  async register(phone, { cred, spki, rp, name }) {
-    if (this.pending) throw new Error('Another request is waiting on the Mac.'); let host; try { host = this.origins.map((o) => new URL(o)).find((u) => u.hostname === rp); } catch {} if (!host) throw new Error('This page cannot be used for control.');
+  async register(phone, { cred, spki, rp, name, kind }) {
+    if (this.pending) throw new Error('Another request is waiting on the Mac.'); if (kind === 'android') { rp = ''; cred = 'android-keystore'; } let host = kind === 'android'; if (!host) try { host = this.origins.map((o) => new URL(o)).find((u) => u.hostname === rp); } catch {} if (!host) throw new Error('This page cannot be used for control.');
     const k = crypto.createPublicKey({ key: Buffer.from(String(spki), 'base64url'), format: 'der', type: 'spki' }); if (k.asymmetricKeyType !== 'ec' || k.asymmetricKeyDetails.namedCurve !== 'prime256v1' || !/^[\w-]{16,1400}$/.test(cred)) throw new Error('This key is not supported.');
     this.pending = true; let ok; try { ok = await this.approve(String(name || 'Phone').slice(0, 40)); } finally { this.pending = false; } if (!ok) throw new Error('Not allowed on the Mac.');
-    this.phones[phone] = { cred, spki, rp, name: String(name || 'Phone').slice(0, 40), at: this.now(), count: 0 }; this.keep(); this.changed(); return true;
+    this.phones[phone] = { ...(kind === 'android' ? { kind } : {}), cred, spki, rp, name: String(name || 'Phone').slice(0, 40), at: this.now(), count: 0 }; this.keep(); this.changed(); return true;
   }
   remove(phone) { delete this.phones[phone]; this.keep(); if (this.session?.phone === phone) this.close('removed'); this.changed(); }
   ask(phone) { if (!this.phones[phone]) throw new Error('Set up the fingerprint first.'); const nonce = b64u(crypto.randomBytes(32)); this.asks.set(phone, { nonce, till: this.now() + LIVE }); return { nonce }; }
+  // Android ilova: barmoq izi bilan ochiladigan kalit matnning o'zini imzolaydi. Matnda bir martalik son va aniq amal bor
+  prove(phone, text, sig) {
+    const p = this.phones[phone], q = this.asks.get(phone); this.asks.delete(phone); if (!p || p.kind !== 'android') throw new Error('Set up the fingerprint first.'); if (!q || q.till < this.now()) throw new Error('The request expired. Try again.');
+    this.fails = this.fails.filter((t) => t > this.now() - 15 * 60000); if (this.fails.length >= 5) throw new Error('Too many failed tries. Wait 15 minutes.');
+    try { const o = JSON.parse(text); if (o.nonce !== q.nonce || !crypto.verify('sha256', Buffer.from(`agentum|${text}`), { key: Buffer.from(p.spki, 'base64url'), format: 'der', type: 'spki' }, Buffer.from(sig, 'base64url'))) throw 0; return o; } catch { this.fails.push(this.now()); throw new Error('The fingerprint was not confirmed.'); }
+  }
+  sign(text) { return crypto.sign('sha256', Buffer.from(text), { key: this.key, dsaEncoding: 'ieee-p1363' }).toString('base64url'); }
   verify(phone, offer, { client, auth, sig }) {
     const p = this.phones[phone], q = this.asks.get(phone); this.asks.delete(phone); if (!p || !q || q.till < this.now()) throw new Error('The request expired. Try again.');
     this.fails = this.fails.filter((t) => t > this.now() - 15 * 60000); if (this.fails.length >= 5) throw new Error('Too many failed tries. Wait 15 minutes.');
@@ -42,9 +50,9 @@ class Remote {
     } catch { this.fails.push(this.now()); throw new Error('The fingerprint was not confirmed.'); }
   }
   async open(phone, a) {
-    const offer = String(a.offer || ''); if (!offer.startsWith('v=0') || offer.length > 40000) throw new Error('Bad connection request.'); this.verify(phone, offer, a);
+    const offer = String(a.offer || ''); if (!offer.startsWith('v=0') || offer.length > 40000) throw new Error('Bad connection request.'); if (this.phones[phone]?.kind === 'android') { const o = this.prove(phone, String(a.text), String(a.sig)); if (o.n !== 'open' || o.offer !== b64u(sha(offer))) throw new Error('The fingerprint was not confirmed.'); } else this.verify(phone, offer, a);
     if (this.session) this.close('replaced'); const s = (this.session = { phone, at: this.now() }); this.touch();
-    try { const answer = await this.host.open(offer, this.ice); if (this.session !== s) throw new Error('Control was closed.'); this.changed(); return { answer, sig: crypto.sign('sha256', Buffer.from(`${b64u(sha(offer))}|${answer}`), { key: this.key, dsaEncoding: 'ieee-p1363' }).toString('base64url') }; } catch (e) { if (this.session === s) this.close('error'); throw e; }
+    try { const answer = await this.host.open(offer, this.ice); if (this.session !== s) throw new Error('Control was closed.'); this.changed(); return { answer, sig: this.sign(`${b64u(sha(offer))}|${answer}`) }; } catch (e) { if (this.session === s) this.close('error'); throw e; }
   }
   touch() { clearTimeout(this.timer); this.timer = setTimeout(() => this.close('idle'), this.idle); this.timer.unref?.(); }
   close(why) { if (!this.session) return; clearTimeout(this.timer); this.session = null; this.host.close(why); this.changed(); }

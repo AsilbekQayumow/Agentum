@@ -1,0 +1,5 @@
+<resources>
+  <color name="bg">#7215FC</color><color name="fon">#FFFFFF</color>
+  <string name="yangi">Agentum: yangi maqsad</string><string name="yangi_q">Yangi maqsad</string><string name="mac_q">Mac’ni boshqarish</string>
+  <style name="Asos" parent="android:Theme.Material.Light.NoActionBar"><item name="android:windowBackground">@color/fon</item><item name="android:statusBarColor">@android:color/transparent</item><item name="android:navigationBarColor">@android:color/transparent</item></style>
+</resources>
