@@ -31,6 +31,8 @@ object Aloqa {
   fun off() { active = maxOf(0, active - 1); if (active == 0) fon.launch { delay(90000); if (active == 0) { job?.cancel(); job = null; uz() } } }
   private fun start() { if (job?.isActive != true) job = fon.launch { yur() } else tried = 0 }
   private fun uz() { opening?.cancel(); line?.yop(); line = null; for (w in wait.values) w.completeExceptionally(Xato("The connection was lost. Try again.")); wait.clear() }
+  // Tarmoq almashgan bo'lishi mumkin: kanal kutib o'tirmay qaytadan ochiladi
+  fun yangila() { line?.yop(); line = null; tried = 0; fails = 0 }
   fun qayta() { tried = 0; fails = 0; if (active > 0) start() }
 
   private suspend fun yur() = coroutineScope {
@@ -104,7 +106,7 @@ suspend fun taklifQil(pc: PeerConnection, k: Kuzat): String { val o = Rtc.set { 
 
 class Kanal(ice: List<PeerConnection.IceServer>) {
   @Volatile var ochiq = false; private set; private var over = false; private val open = CompletableDeferred<Unit>(); private val n = AtomicInteger(); private var fid = 0; private val wait = ConcurrentHashMap<Int, CompletableDeferred<JsonElement?>>(); private val parts = HashMap<Int, java.io.ByteArrayOutputStream>(); private var ping: Job? = null; private var lost: Job? = null
-  private val kuz = object : Kuzat() { override fun holat(s: PeerConnection.PeerConnectionState) { android.util.Log.i("Agentum", "kanal: $s"); lost?.cancel(); if (s == PeerConnection.PeerConnectionState.FAILED || s == PeerConnection.PeerConnectionState.CLOSED) fon.launch { yop() }; if (s == PeerConnection.PeerConnectionState.DISCONNECTED) lost = fon.launch { delay(9000); yop() } } }
+  private val kuz = object : Kuzat() { override fun holat(s: PeerConnection.PeerConnectionState) { android.util.Log.i("Agentum", "kanal: $s"); lost?.cancel(); if (s == PeerConnection.PeerConnectionState.FAILED || s == PeerConnection.PeerConnectionState.CLOSED) fon.launch { yop() }; if (s == PeerConnection.PeerConnectionState.DISCONNECTED) lost = fon.launch { delay(5000); yop() } } }
   private val pc = Rtc.fab.createPeerConnection(Rtc.conf(ice), kuz)!!; private val ch = pc.createDataChannel("ish", DataChannel.Init().apply { ordered = true })
   private val kirim = kotlinx.coroutines.channels.Channel<ByteArray>(kotlinx.coroutines.channels.Channel.UNLIMITED); private val oqim = fon.launch { for (b in kirim) runCatching { ol(b) }.onFailure { android.util.Log.e("Agentum", "kanal", it) } }
   init { ch.registerObserver(object : DataChannel.Observer { override fun onBufferedAmountChange(p: Long) {}; override fun onStateChange() { when (ch.state()) { DataChannel.State.OPEN -> { ochiq = true; open.complete(Unit) }; DataChannel.State.CLOSED -> fon.launch { yop() }; else -> {} } }; override fun onMessage(b: DataChannel.Buffer) { val a = ByteArray(b.data.remaining()); b.data.get(a); kirim.trySend(a) } }) }

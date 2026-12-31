@@ -1,5 +1,6 @@
 // Ilova matni inglizcha yoziladi, o'zbekchasi shu yerdan olinadi. {} o'rniga qiymat tushadi
-const UZ = Object.fromEntries(`macOS permissions|macOS ruxsatlari
+const UZ = Object.fromEntries(`Confirm with your fingerprint again.|Barmoq izi bilan qayta tasdiqlang.
+macOS permissions|macOS ruxsatlari
 The phone can see and control this Mac.|Telefon bu Mac’ni ko‘ra oladi va boshqara oladi.
 Without these the phone cannot see or control this Mac. Give them once, while you are next to it.|Bularsiz telefon Mac’ni ko‘ra ham, boshqara ham olmaydi. Mac yonida turib, bir marta bering.
 Screen Recording|Ekranni yozish (Screen Recording)

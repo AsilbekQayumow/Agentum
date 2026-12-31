@@ -6,7 +6,7 @@ const LIVE = 60000;
 
 class Remote {
   // store: {get(), set(v)}; approve(ism): Mac'dagi rozilik; host.open(offer, ice) -> answer; host.close()
-  constructor({ store, approve, host, state = () => 'away', origins, ice = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }], changed = () => {}, now = Date.now, idle = 10 * 60000 }) {
+  constructor({ store, approve, host, state = () => 'away', origins, ice = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }], changed = () => {}, now = Date.now, idle = 30 * 60000 }) {
     Object.assign(this, { store, approve, host, state, origins, ice, changed, now, idle }); const s = store.get() || {}; this.phones = s.phones || {}; this.asks = new Map(); this.fails = []; this.session = null;
     if (s.key) this.key = crypto.createPrivateKey({ key: Buffer.from(s.key, 'base64'), format: 'der', type: 'pkcs8' }); else { this.key = crypto.generateKeyPairSync('ec', { namedCurve: 'P-256' }).privateKey; this.keep(); }
   }
@@ -18,7 +18,8 @@ class Remote {
     if (name === 'info') return { mac: this.pub(), ready: !!this.phones[phone], kind: this.phones[phone]?.kind || '', cred: this.phones[phone]?.cred || '', state: this.state(), ice: this.ice };
     if (name === 'register') return this.register(phone, a); if (name === 'ask') return this.ask(phone); if (name === 'open') return this.open(phone, a);
     if (name === 'forget') { this.remove(phone); return true; }
-    if (name === 'close') { if (this.session?.phone === phone) this.close('phone'); return true; }
+    // Kechikib kelgan "yopish" keyingi seansga tegmaydi: faqat o'z seansini yopadi
+    if (name === 'close') { if (this.session?.phone === phone && (!a.id || a.id === this.session.id)) this.close('phone'); return true; }
     throw new Error('Unknown action.');
   }
   // Barmoq izi kaliti bir marta, Mac oldida tasdiqlab ro'yxatga olinadi
@@ -50,12 +51,17 @@ class Remote {
     } catch { this.fails.push(this.now()); throw new Error('The fingerprint was not confirmed.'); }
   }
   async open(phone, a) {
-    const offer = String(a.offer || ''); if (!offer.startsWith('v=0') || offer.length > 40000) throw new Error('Bad connection request.'); if (this.phones[phone]?.kind === 'android') { const o = this.prove(phone, String(a.text), String(a.sig)); if (o.n !== 'open' || o.offer !== b64u(sha(offer))) throw new Error('The fingerprint was not confirmed.'); } else this.verify(phone, offer, a);
-    if (this.session) this.close('replaced'); const s = (this.session = { phone, at: this.now() }); this.touch();
-    try { const answer = await this.host.open(offer, this.ice); if (this.session !== s) throw new Error('Control was closed.'); this.changed(); return { answer, sig: this.sign(`${b64u(sha(offer))}|${answer}`) }; } catch (e) { if (this.session === s) this.close('error'); throw e; }
+    const offer = String(a.offer || ''); if (!offer.startsWith('v=0') || offer.length > 40000) throw new Error('Bad connection request.'); const again = this.resume(phone, a.resume); if (again) { /* aloqa uzilgan seansning davomi */ } else if (this.phones[phone]?.kind === 'android') { const o = this.prove(phone, String(a.text), String(a.sig)); if (o.n !== 'open' || o.offer !== b64u(sha(offer))) throw new Error('The fingerprint was not confirmed.'); } else this.verify(phone, offer, a);
+    if (this.session) this.close('replaced'); const s = (this.session = { phone, at: this.now(), id: b64u(crypto.randomBytes(9)), key: b64u(crypto.randomBytes(32)) }); this.touch();
+    try { const answer = await this.host.open(offer, this.ice); if (this.session !== s) throw new Error('Control was closed.'); this.changed(); return { answer, id: s.id, resume: s.key, ...(this.host.info?.() || {}), sig: this.sign(`${b64u(sha(offer))}|${answer}`) }; } catch (e) { if (this.session === s) this.close('error'); throw e; }
+  }
+  // Internet uzilib qolsa, 90 soniya ichida barmoq izisiz davom etadi. Kalit bir martalik va faqat shifrlangan kanalda berilgan
+  resume(phone, key) {
+    const s = this.session, l = this.last, eq = (x) => typeof key === 'string' && key.length === x.length && crypto.timingSafeEqual(Buffer.from(key), Buffer.from(x)); if (!key || !this.phones[phone]) return false;
+    if (s?.phone === phone && eq(s.key)) return true; if (l?.phone === phone && l.till > this.now() && eq(l.key)) { this.last = null; return true; } throw new Error('Confirm with your fingerprint again.');
   }
   touch() { clearTimeout(this.timer); this.timer = setTimeout(() => this.close('idle'), this.idle); this.timer.unref?.(); }
-  close(why) { if (!this.session) return; clearTimeout(this.timer); this.session = null; this.host.close(why); this.changed(); }
+  close(why) { if (!this.session) return; clearTimeout(this.timer); this.last = why === 'gone' ? { phone: this.session.phone, key: this.session.key, till: this.now() + 90000 } : null; this.session = null; this.host.close(why); this.changed(); }
 }
 
 // Telefondan kelgan har bir harakat tekshiriladi va mos buyruqqa aylantiriladi
@@ -63,20 +69,28 @@ const KEYS = { esc: 53, tab: 48, enter: 36, delete: 51, space: 49, left: 123, ri
 const LET = { a: 0, s: 1, d: 2, f: 3, h: 4, g: 5, z: 6, x: 7, c: 8, v: 9, b: 11, q: 12, w: 13, e: 14, r: 15, y: 16, t: 17, 1: 18, 2: 19, 3: 20, 4: 21, 6: 22, 5: 23, 9: 25, 7: 26, 8: 28, 0: 29, o: 31, u: 32, i: 34, p: 35, l: 37, j: 38, k: 40, n: 45, m: 46 };
 const MODS = ['cmd', 'alt', 'ctrl', 'shift'];
 class Hands {
-  // screen(): {x,y,width,height}; pos(): hozirgi kursor; send(o): Mac'ga
-  constructor({ screen, pos, send }) { Object.assign(this, { screen, pos, send }); this.down = ''; }
+  // Telefonning o'z kursori bor (cur). Uyda hech kim sichqonchaga tegmasa, haqiqiy kursor ham unga ergashadi.
+  // Kimdir tegsa, kursorlar ajraladi: telefonniki alohida yuradi, bosganda ish bajarilib, haqiqiy kursor joyiga qaytadi.
+  // screen(): {x,y,width,height}; pos(): haqiqiy kursor; send(o): Mac'ga, o.i bajarilgach done(i) chaqiriladi
+  constructor({ screen, pos, send, act = (f) => f(), show = () => {}, now = Date.now }) { Object.assign(this, { screen, pos, send, act, show, now }); this.down = ''; this.i = 0; this.n = 0; this.local = -1e9; this.put = null; this.wait = new Map(); this.was = null; }
+  done(i) { const p = this.wait.get(i); if (!p) return; this.wait.delete(i); if (p.at) this.put = { ...p.at, t: this.now() }; p.f?.(); }
+  // Har 120 ms: haqiqiy kursor biz qo'ygan joydan o'zi siljiyotgan bo'lsa, uni uydagi odam yurityapti
+  look() { const p = this.pos(), w = this.was; this.was = p; if (!w || !this.put || this.wait.size || this.now() - this.put.t < 350) return this.away; const far = (a, b, d) => Math.abs(a.x - b.x) > d || Math.abs(a.y - b.y) > d; if (far(p, w, 2) && far(p, this.put, 8)) { this.local = this.now(); this.home = p; } return this.away; }
+  get away() { return this.now() - this.local < 3000; }
+  go(o, at, f) { const i = (this.i = (this.i + 1) % 1e9); if (this.wait.size > 400) this.wait.clear(); this.wait.set(i, { at, f }); this.send({ ...o, i }); }
   take(m) {
     if (!m || typeof m !== 'object') return null; const b = this.screen(), n = (v, l) => (Number.isFinite(v) ? Math.max(-l, Math.min(l, v)) : 0), at = (p) => ({ x: Math.max(b.x, Math.min(b.x + b.width - 1, p.x)), y: Math.max(b.y, Math.min(b.y + b.height - 1, p.y)) });
-    const p = at(this.cur || this.pos()); let q = p;
-    if (m.t === 'move') q = at({ x: p.x + n(m.dx, 4000), y: p.y + n(m.dy, 4000) }); else if (m.t === 'to') q = at({ x: b.x + n(m.x, 1) * b.width, y: b.y + n(m.y, 1) * b.height });
-    const mods = MODS.filter((k) => Array.isArray(m.mods) && m.mods.includes(k)), btn = m.right ? 'right' : 'left';
-    if (m.t === 'move' || m.t === 'to') this.send({ k: 'move', ...q, drag: this.down }); else if (m.t === 'click') this.send({ k: 'click', ...p, btn, n: m.n === 2 ? 2 : 1, mods });
-    else if (m.t === 'hold') { this.down = 'left'; this.send({ k: 'down', ...p, btn: 'left' }); } else if (m.t === 'drop') this.release(p); else if (m.t === 'wheel') this.send({ k: 'wheel', dx: Math.round(n(m.dx, 600)), dy: Math.round(n(m.dy, 600)) });
-    else if (m.t === 'key') { const c = Object.hasOwn(KEYS, m.key) ? KEYS[m.key] : mods.length && Object.hasOwn(LET, m.key) ? LET[m.key] : null; if (c === null) return null; this.send({ k: 'key', c, mods }); }
-    else if (m.t === 'text') { const s = [...String(m.text || '')].filter((c) => c >= ' ' && c !== '\u007f').slice(0, 200).join(''); if (!s) return null; this.send({ k: 'text', s }); } else return null;
-    this.cur = q; return { x: (q.x - b.x) / b.width, y: (q.y - b.y) / b.height };
+    if (Number.isInteger(m.n0)) { if (m.t === 'to' && m.n0 < this.n) return null; this.n = Math.max(this.n, m.n0); }
+    const p = at(this.cur || this.pos()), abs = Number.isFinite(m.x) && Number.isFinite(m.y); let q = p;
+    if (m.t === 'move') q = at({ x: p.x + n(m.dx, 4000), y: p.y + n(m.dy, 4000) }); else if (abs) q = at({ x: b.x + n(m.x, 1) * b.width, y: b.y + n(m.y, 1) * b.height });
+    const mods = MODS.filter((k) => Array.isArray(m.mods) && m.mods.includes(k)), btn = m.right ? 'right' : 'left', back = this.away && !this.down ? this.pos() : undefined, set = (o) => this.act(() => this.go({ ...o, back }, back || q));
+    if (m.t === 'move' || m.t === 'to') { if (!this.away || this.down) this.go({ k: 'move', ...q, drag: this.down }, q); } else if (m.t === 'click') { set({ k: 'click', ...q, btn, n: m.n === 2 ? 2 : 1, mods }); this.show('click'); }
+    else if (m.t === 'hold') { this.down = 'left'; this.act(() => this.go({ k: 'down', ...q, btn: 'left' }, q)); this.show('down'); } else if (m.t === 'drop') { this.release(q); this.show('up'); } else if (m.t === 'wheel') set({ k: 'wheel', ...q, dx: Math.round(n(m.dx, 600)), dy: Math.round(n(m.dy, 600)) });
+    else if (m.t === 'key') { const c = Object.hasOwn(KEYS, m.key) ? KEYS[m.key] : mods.length && Object.hasOwn(LET, m.key) ? LET[m.key] : null; if (c === null) return null; this.go({ k: 'key', c, mods }); }
+    else if (m.t === 'text') { const s = [...String(m.text || '')].filter((c) => c >= ' ' && c !== '\u007f').slice(0, 200).join(''); if (!s) return null; this.go({ k: 'text', s }); } else return null;
+    this.cur = q; this.show('pos', q); return { x: (q.x - b.x) / b.width, y: (q.y - b.y) / b.height };
   }
-  release(p = this.cur || this.pos()) { if (this.down) { this.down = ''; this.send({ k: 'up', x: p.x, y: p.y, btn: 'left' }); } }
+  release(p = this.cur || this.pos()) { if (this.down) { this.down = ''; this.go({ k: 'up', x: p.x, y: p.y, btn: 'left' }, p); } }
   reset() { this.release(); this.cur = null; }
 }
 module.exports = { Remote, Hands };

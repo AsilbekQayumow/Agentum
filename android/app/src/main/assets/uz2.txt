@@ -102,3 +102,13 @@ Keyboard|Klaviatura
 What did not work|Nima ishlamadi
 This file cannot be opened.|Bu faylni ochib bo‘lmadi.
 Edits|O‘zgardi
+Connecting again|Qayta ulanyapti
+The internet dropped for a moment. Connecting again|Internet bir lahza uzildi. Boshqaruv o‘zi tiklanyapti
+The Mac was taken back at home.|Uyda Mac qaytarib olindi.
+Nobody used the control for 30 minutes, so it closed.|30 daqiqa ishlatilmagani uchun boshqaruv yopildi.
+The Mac went to sleep.|Mac uxlab qoldi.
+The Mac stopped sharing its screen. Try again.|Mac ekranni uzatishni to‘xtatdi. Qayta urinib ko‘ring.
+The pointer helper did not start on the Mac.|Mac’da kursor yordamchisi ishga tushmadi.
+This phone was removed on the Mac.|Bu telefon Mac’da ro‘yxatdan olib tashlangan.
+Screen Recording is off on the Mac. Turn it on in Agentum: Settings, Phone.|Mac’da ekranni yozish ruxsati yo‘q. Agentum’da yoqing: Sozlamalar, Telefon.
+Accessibility is off on the Mac, so clicks do not work. Turn it on in Agentum: Settings, Phone.|Mac’da maxsus imkoniyatlar ruxsati yo‘q, shuning uchun bosish ishlamaydi. Agentum’da yoqing: Sozlamalar, Telefon.

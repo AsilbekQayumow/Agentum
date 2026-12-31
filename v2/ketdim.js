@@ -9,11 +9,12 @@ class Away {
   // busy(): {working, need}; notify(kalit, matn); hold(on): ekranga tegadigan agentlarni to'xtatadi; hands: sinov uchun
   constructor({ store, origins, approve, busy = () => ({ working: 0, need: 0 }), notify = () => {}, hold = () => {}, changed = () => {}, shutdown = () => {}, tr = (x) => x, hands, idle }) {
     Object.assign(this, { busy, notify, hold, changed, shutdown, tr, fake: hands }); this.mode = 'home'; this.opts = { cover: true, off: false }; this.veils = [];
-    this.remote = new Remote({ store, origins, approve, idle, state: () => this.mode, changed: () => this.sync(), host: { open: (o, i) => this.open(o, i), close: (w) => this.shut(w) } });
+    this.remote = new Remote({ store, origins, approve, idle, state: () => this.mode, changed: () => this.sync(), host: { open: (o, i) => this.open(o, i), close: (w) => this.shut(w), info: () => { const b = screen.getPrimaryDisplay().bounds, c = this.checks(); return { w: b.width, h: b.height, hands: c.hands, screen: c.screen }; } } });
     const mine = (e) => this.win && !this.win.isDestroyed() && e.sender === this.win.webContents;
-    ipcMain.on('host:hand', (e, m) => { if (!mine(e) || !this.remote.session) return; this.moved = Date.now(); const p = this.hands?.take(m); if (p) { this.remote.touch(); this.win.webContents.send('host:back', p); } });
+    ipcMain.on('host:hand', (e, m) => { if (!mine(e) || !this.remote.session) return; const p = this.hands?.take(m); if (p) { this.remote.touch(); this.win.webContents.send('host:back', p); } });
     ipcMain.on('host:gone', (e) => { if (mine(e)) this.remote.close('gone'); });
     ipcMain.on('host:answer', (e, s) => { if (mine(e)) this.wait?.ok(String(s)); }); ipcMain.on('host:fail', (e, s) => { if (mine(e)) this.wait?.no(new Error(String(s))); });
+    ipcMain.on('host:dark', (e) => { if (mine(e) && this.mode === 'control' && this.veils.length && !this.black) { this.black = true; this.hands?.send({ k: 'dark', on: 1 }); this.through(); } });
     ipcMain.on('veil:unlock', (e) => { if (this.veils.some((v) => !v.isDestroyed() && v.webContents === e.sender)) this.unlock(); });
     powerMonitor.on('on-battery', () => { if (this.mode !== 'home') this.notify('power', 'The Mac is on battery now.'); }); powerMonitor.on('on-ac', () => { if (this.mode !== 'home') this.notify('power', 'The Mac is on power again.'); });
     powerMonitor.on('suspend', () => this.remote.close('sleep'));
@@ -40,28 +41,41 @@ class Away {
   // Boshqaruv paytida telefondan kelgan bosishlar pardadan pastdagi oynaga o'tishi kerak
   through() {
     // Shunda parda bosilmaydi, uydagi odam uchun tugma o'rniga tezkor tugmalar ishlaydi
-    const c = this.mode === 'control'; if (c && !globalShortcut.isRegistered(KEY)) globalShortcut.register(KEY, () => this.unlock()); if (!c) globalShortcut.unregister(KEY);
-    for (const v of this.veils) if (!v.isDestroyed()) v.setIgnoreMouseEvents(c);
+    const c = this.mode === 'control'; if (c && !globalShortcut.isRegistered(KEY)) globalShortcut.register(KEY, () => this.unlock()); if (!c) { globalShortcut.unregister(KEY); this.guard = false; this.black = false; }
+    // Uydagi odam sichqonchani yuritsa, parda uning bosishini to'sadi. Telefonning har bir bosishi uchun bir lahza ochiladi
+    for (const v of this.veils) if (!v.isDestroyed()) { v.setIgnoreMouseEvents(c && !this.guard); if (c && this.black && !this.guard) v.hide(); else if (!v.isVisible()) v.showInactive(); }
   }
+  pass(f) { if (!this.guard) return f(); for (const v of this.veils) if (!v.isDestroyed()) v.setIgnoreMouseEvents(true); f(); clearTimeout(this.shutT); this.shutT = setTimeout(() => this.through(), 220); }
   paint(w) { const b = this.busy(), c = this.mode === 'control', t = this.tr; w.webContents.send('veil:view', { title: t(c ? 'Controlled from your phone' : b.working ? 'Agentum is working' : 'All done'), sub: c ? t('Press Control, Option and U to take the Mac back') : b.working ? t(b.working === 1 ? '{} goal in progress' : '{} goals in progress').replace('{}', b.working) : '', button: c ? '' : t(MAC && systemPreferences.canPromptTouchID() ? 'Unlock with Touch ID' : 'Unlock') }); }
   sync() { const c = !!this.remote.session; if (c && this.mode !== 'control') { this.was = this.mode; this.mode = 'control'; this.hold(true); } else if (!c && this.mode === 'control') { this.mode = this.was || 'away'; this.hold(false); } this.through(); for (const v of this.veils) if (!v.isDestroyed()) this.paint(v); this.changed(); }
   // Hamma ish tugaganda dvigatel chaqiradi
   done() { if (this.mode === 'away' && this.opts.off) { this.notify('off', 'Everything is done. The Mac turns off in one minute.'); this.offTimer = setTimeout(() => { if (this.mode === 'away' && this.opts.off && !this.busy().working) this.shutdown(); }, 60000); } }
   start() {
-    if (this.fake) { this.helper = null; return this.fake; } const h = (this.helper = spawn('/usr/bin/osascript', ['-l', 'JavaScript', at('qol.js')], { stdio: ['pipe', 'pipe', 'ignore'] })); h.on('error', () => this.remote.close('hands')); h.stdin.on('error', () => {});
-    let b = ''; h.stdout.on('data', (d) => { b += d; let i; while ((i = b.indexOf('\n')) >= 0) { let o = {}; try { o = JSON.parse(b.slice(0, i)); } catch {} b = b.slice(i + 1); if (o.allowed === false) this.notify('hands', 'Allow Accessibility for Agentum in System Settings.'); } });
+    if (this.fake) { this.helper = null; return (o) => { this.fake(o); if (o.i) setTimeout(() => this.hands?.done(o.i), 5); }; } const h = (this.helper = spawn('/usr/bin/osascript', ['-l', 'JavaScript', at('qol.js')], { stdio: ['pipe', 'pipe', 'ignore'] })); h.on('error', () => this.remote.close('hands')); h.stdin.on('error', () => {});
+    h.on('exit', () => { if (this.helper === h && this.remote.session && this.hands && (this.falls = (this.falls || 0) + 1) < 5) { this.hands.wait.clear(); this.hands.send = this.start(); } });
+    let b = ''; h.stdout.on('data', (d) => { b += d; let i; while ((i = b.indexOf('\n')) >= 0) { let o = {}; try { o = JSON.parse(b.slice(0, i)); } catch {} b = b.slice(i + 1); if (o.i) this.hands?.done(o.i); if (o.allowed === false) { this.notify('hands', 'Allow Accessibility for Agentum in System Settings.'); this.tell({ warn: 'hands' }); } } });
     return (o) => { if (h.exitCode === null && h.stdin.writable) h.stdin.write(`${JSON.stringify(o)}\n`); };
   }
-  // Uyda kimdir sichqonchaga tegsa, kursor biz qo'ygan joydan siljiydi: boshqaruv uziladi, parda yana hammasini to'sadi
-  watch() { clearInterval(this.eye); let odd = 0; this.eye = setInterval(() => { const c = this.hands?.cur; if (!c || Date.now() - this.moved < 500) { odd = 0; return; } const p = screen.getCursorScreenPoint(); odd = Math.abs(p.x - c.x) > 6 || Math.abs(p.y - c.y) > 6 ? odd + 1 : 0; if (odd >= 2) { this.notify('touch', 'Someone moved the mouse, so control from the phone ended.'); this.remote.close('touched'); } }, 150); }
+  tell(o) { if (this.win && !this.win.isDestroyed()) this.win.webContents.send('host:back', o); }
+  // Uyda kimdir sichqonchaga tegsa, boshqaruv uzilmaydi: kursorlar ajraladi, parda esa uning bosishini to'sadi
+  watch() { clearInterval(this.eye); this.eye = setInterval(() => { const a = !!this.hands?.look(); if (a !== this.apart) { this.apart = a; this.point('apart', a); } if (a !== !!this.guard && this.mode === 'control' && this.veils.length) { this.guard = a; this.through(); } }, 120); }
+  // Telefonning alohida kursori: shaffof, bosilmaydigan oyna, hammasidan tepada
+  pointer(name) {
+    this.unpoint(); const d = screen.getPrimaryDisplay(), w = (this.pt = new BrowserWindow({ ...d.bounds, frame: false, transparent: true, backgroundColor: '#00000000', show: false, focusable: false, resizable: false, movable: false, skipTaskbar: true, hasShadow: false, enableLargerThanScreen: true, webPreferences: { preload: path.join(__dirname, 'kursor-preload.js'), sandbox: true, backgroundThrottling: false } }));
+    w.setIgnoreMouseEvents(true); w.setAlwaysOnTop(true, 'screen-saver', 1); if (MAC) w.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true, skipTransformProcessType: true }); w.setContentProtection(true); w.loadFile(path.join(__dirname, 'kursor.html')).then(() => { if (w.isDestroyed()) return; w.webContents.send('kursor', 'name', name); const p = this.hands?.cur || screen.getCursorScreenPoint(); this.point('pos', p); w.showInactive(); }, () => {});
+  }
+  point(k, v) { const w = this.pt; if (!w || w.isDestroyed()) return; if (k === 'pos') { const b = screen.getPrimaryDisplay().bounds; v = { x: v.x - b.x, y: v.y - b.y }; } w.webContents.send('kursor', k, v); }
+  unpoint() { const w = this.pt; this.pt = null; if (w && !w.isDestroyed()) w.destroy(); }
   async open(offer, ice) {
     if (!this.win || this.win.isDestroyed()) {
       const s = session.fromPartition('agentum-host'); s.setPermissionRequestHandler((_w, p, ok) => ok(p === 'media' || p === 'display-capture')); s.setDisplayMediaRequestHandler((_q, ok) => desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: 0, height: 0 } }).then((l) => { const id = String(screen.getPrimaryDisplay().id), v = l.find((x) => x.display_id === id) || l[0]; v ? ok({ video: v }) : ok({}); }, () => ok({})));
       this.win = new BrowserWindow({ show: false, webPreferences: { preload: path.join(__dirname, 'host-preload.js'), session: s, sandbox: true, backgroundThrottling: false } }); this.win.webContents.setWindowOpenHandler(() => ({ action: 'deny' })); this.win.webContents.on('will-navigate', (e) => e.preventDefault()); await this.win.loadFile(path.join(__dirname, 'host.html'));
     }
-    this.hands = new Hands({ screen: () => screen.getPrimaryDisplay().bounds, pos: () => screen.getCursorScreenPoint(), send: this.start() });
-    return new Promise((ok, no) => { const t = setTimeout(() => this.wait?.no(new Error('The Mac screen did not open in time.')), 20000), end = (f) => (v) => { clearTimeout(t); this.wait = null; f(v); }; this.wait = { ok: end(ok), no: end(no) }; this.win.webContents.send('host:open', { offer, ice }); if (!this.fake) this.watch(); });
+    this.hands = new Hands({ screen: () => screen.getPrimaryDisplay().bounds, pos: () => screen.getCursorScreenPoint(), send: () => {}, act: (f) => this.pass(f), show: (k, v) => this.point(k, v) }); this.falls = 0; this.hands.send = this.start(); this.apart = false;
+    // Ekran o'chib qolgan bo'lsa yonadi va boshqaruv tugaguncha o'chmaydi
+    if (MAC) execFile('/usr/bin/caffeinate', ['-u', '-t', '2'], () => {}); if (this.awake === undefined) this.awake = powerSaveBlocker.start('prevent-display-sleep'); this.pointer(this.remote.phones[this.remote.session?.phone]?.name || 'Phone');
+    return new Promise((ok, no) => { const t = setTimeout(() => this.wait?.no(new Error('The Mac screen did not open in time.')), 20000), end = (f) => (v) => { clearTimeout(t); this.wait = null; f(v); }; this.wait = { ok: end(ok), no: end(no) }; this.win.webContents.send('host:open', { offer, ice }); this.watch(); setTimeout(() => { if (this.mode === 'control' && this.veils.length && this.win && !this.win.isDestroyed()) this.win.webContents.send('host:look'); }, 2500); });
   }
-  shut() { clearInterval(this.eye); this.wait?.no(new Error('Control was closed.')); this.hands?.reset(); this.hands = null; this.helper?.stdin.end(); this.helper = null; const w = this.win; this.win = null; if (w && !w.isDestroyed()) { w.webContents.send('host:close'); setTimeout(() => { if (!w.isDestroyed()) w.destroy(); }, 400); } }
+  shut(why) { clearInterval(this.eye); clearTimeout(this.shutT); this.unpoint(); if (this.awake !== undefined) { powerSaveBlocker.stop(this.awake); this.awake = undefined; } this.wait?.no(new Error('Control was closed.')); this.hands?.reset(); this.hands = null; const hp = this.helper; this.helper = null; hp?.stdin.end(); const w = this.win; this.win = null; if (w && !w.isDestroyed()) { w.webContents.send('host:close', why); setTimeout(() => { if (!w.isDestroyed()) w.destroy(); }, 600); } }
 }
 module.exports = { Away };

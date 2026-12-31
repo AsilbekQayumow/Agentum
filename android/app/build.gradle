@@ -1,6 +1,6 @@
 // Agentum telefon ilovasi. Ichida sayt yo'q: hamma ekran Kotlin'da, Mac bilan to'g'ridan-to'g'ri gaplashadi
 plugins { id 'com.android.application'; id 'org.jetbrains.kotlin.android'; id 'org.jetbrains.kotlin.plugin.compose'; id 'org.jetbrains.kotlin.plugin.serialization' }
-def ver = (project.findProperty('ver') ?: '2.2.0').toString(), n = ver.tokenize('.').collect { it as int }
+def ver = (project.findProperty('ver') ?: '2.3.0').toString(), n = ver.tokenize('.').collect { it as int }
 android {
   namespace 'uz.agentum.ikki'
   compileSdk 36
