@@ -1,0 +1,8 @@
+{
+  "name": "agentum-designer",
+  "version": "1.0.0",
+  "description": "Designer agent for Agentum",
+  "author": {
+    "name": "Agentum"
+  }
+}

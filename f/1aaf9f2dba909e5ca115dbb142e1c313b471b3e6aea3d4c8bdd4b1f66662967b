@@ -1,0 +1,8 @@
+{
+  "name": "agentum-architect",
+  "version": "1.0.0",
+  "description": "Planner agent for Agentum",
+  "author": {
+    "name": "Agentum"
+  }
+}

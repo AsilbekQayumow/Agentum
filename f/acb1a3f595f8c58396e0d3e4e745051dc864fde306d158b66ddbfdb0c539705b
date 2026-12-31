@@ -1,0 +1,21 @@
+{
+  "id": "docs",
+  "name": {
+    "uz": "Hujjatchi",
+    "ru": "Технический писатель",
+    "en": "Docs writer"
+  },
+  "when": "README va qo‘llanma kerak bo‘lganda",
+  "input": "Kod",
+  "output": "README, qo‘llanma",
+  "handoff": "—",
+  "mode": "write",
+  "tools": null,
+  "model": "haiku",
+  "account": 1,
+  "needs": [],
+  "skills": [
+    "readme"
+  ],
+  "assets": []
+}

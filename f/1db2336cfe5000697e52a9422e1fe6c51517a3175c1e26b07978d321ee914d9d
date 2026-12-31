@@ -1,0 +1,23 @@
+{
+  "id": "translator",
+  "name": {
+    "uz": "Tarjimon",
+    "ru": "Переводчик",
+    "en": "Localizer"
+  },
+  "when": "Ilovani uz / ru / en qilishda",
+  "input": "Matn fayllari",
+  "output": "Tarjima fayllari",
+  "handoff": "tester",
+  "mode": "write",
+  "tools": null,
+  "model": "sonnet",
+  "account": 1,
+  "needs": [],
+  "skills": [
+    "localization"
+  ],
+  "assets": [
+    "glossary"
+  ]
+}

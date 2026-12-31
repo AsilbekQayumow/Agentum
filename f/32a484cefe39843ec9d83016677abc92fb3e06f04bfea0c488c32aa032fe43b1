@@ -1,0 +1,8 @@
+{
+  "name": "agentum-game",
+  "version": "1.0.0",
+  "description": "Game developer agent for Agentum",
+  "author": {
+    "name": "Agentum"
+  }
+}

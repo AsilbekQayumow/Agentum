@@ -1,0 +1,8 @@
+{
+  "name": "agentum-devops",
+  "version": "1.0.0",
+  "description": "DevOps agent for Agentum",
+  "author": {
+    "name": "Agentum"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "agentum-reviewer",
+  "version": "1.0.0",
+  "description": "Reviewer agent for Agentum",
+  "author": {
+    "name": "Agentum"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "id": "frontend",
+  "name": {
+    "uz": "Frontend (web)",
+    "ru": "Фронтенд",
+    "en": "Frontend"
+  },
+  "when": "Sayt yoki web-ilova ekranlari",
+  "input": "Dizayn, API tavsifi",
+  "output": "Moslashuvchan sahifalar",
+  "handoff": "tester",
+  "mode": "write",
+  "tools": null,
+  "model": "sonnet",
+  "account": 1,
+  "needs": [
+    "node"
+  ],
+  "skills": [
+    "web-ui",
+    "web-performance"
+  ],
+  "assets": [
+    "tokens",
+    "web-template",
+    "icons",
+    "fonts"
+  ]
+}

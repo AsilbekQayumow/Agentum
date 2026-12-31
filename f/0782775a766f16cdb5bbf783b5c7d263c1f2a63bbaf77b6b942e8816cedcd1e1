@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Loyiha</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 var(--font)}
+main{max-width:960px;margin:0 auto;padding:var(--s6) var(--s4)}
+button{font:inherit;min-height:44px;padding:0 var(--s5);border:0;border-radius:var(--r2);background:var(--accent);color:var(--accent-text)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style>
+</head>
+<body><main><h1>Sarlavha</h1><p>Qisqa tavsif.</p><button type="button">Boshlash</button></main></body>
+</html>

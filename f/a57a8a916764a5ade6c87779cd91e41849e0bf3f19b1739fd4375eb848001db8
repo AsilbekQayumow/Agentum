@@ -1,0 +1,8 @@
+{
+  "name": "agentum-researcher",
+  "version": "1.0.0",
+  "description": "Researcher agent for Agentum",
+  "author": {
+    "name": "Agentum"
+  }
+}

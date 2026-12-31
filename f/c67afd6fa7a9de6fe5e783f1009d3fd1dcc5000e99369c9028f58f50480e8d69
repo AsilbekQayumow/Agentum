@@ -1,0 +1,23 @@
+{
+  "id": "reviewer",
+  "name": {
+    "uz": "Tekshiruvchi",
+    "ru": "Ревьюер",
+    "en": "Reviewer"
+  },
+  "when": "Boshqa agent ishini birlashtirishdan oldin",
+  "input": "Diff va vazifa matni",
+  "output": "TASDIQLANDI yoki aniq kamchiliklar ro‘yxati",
+  "handoff": "muallif agentga qaytaradi",
+  "mode": "read",
+  "tools": "Read,Glob,Grep",
+  "model": "opus",
+  "account": 1,
+  "needs": [],
+  "skills": [
+    "code-review"
+  ],
+  "assets": [
+    "review-checklist"
+  ]
+}

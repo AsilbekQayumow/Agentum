@@ -1,0 +1,26 @@
+{
+  "id": "devops",
+  "name": {
+    "uz": "Deploy (DevOps)",
+    "ru": "DevOps",
+    "en": "DevOps"
+  },
+  "when": "Saytni internetga chiqarish, build",
+  "input": "Loyiha, xosting tanlovi",
+  "output": "Build, sozlamalar, yo‘riqnoma",
+  "handoff": "security",
+  "mode": "write",
+  "tools": null,
+  "model": "sonnet",
+  "account": 1,
+  "needs": [
+    "git",
+    "xosting akkaunti"
+  ],
+  "skills": [
+    "release"
+  ],
+  "assets": [
+    "release-checklist"
+  ]
+}

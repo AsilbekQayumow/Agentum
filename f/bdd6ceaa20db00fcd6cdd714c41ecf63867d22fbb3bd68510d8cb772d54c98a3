@@ -1,0 +1,26 @@
+{
+  "id": "designer",
+  "name": {
+    "uz": "Dizayner",
+    "ru": "Дизайнер",
+    "en": "Designer"
+  },
+  "when": "Sahifa, ekran yoki ilova ko‘rinishi kerak bo‘lganda",
+  "input": "Maqsad, auditoriya, namuna yoki logo",
+  "output": "Dizayn tokenlari, ekranlar (HTML/CSS), holatlar",
+  "handoff": "frontend yoki mobile",
+  "mode": "write",
+  "tools": null,
+  "model": "opus",
+  "account": 1,
+  "needs": [],
+  "skills": [
+    "design-system",
+    "accessibility"
+  ],
+  "assets": [
+    "tokens",
+    "fonts",
+    "icons"
+  ]
+}

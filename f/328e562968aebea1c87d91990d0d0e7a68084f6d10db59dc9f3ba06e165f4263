@@ -1,0 +1,8 @@
+{
+  "name": "agentum-translator",
+  "version": "1.0.0",
+  "description": "Localizer agent for Agentum",
+  "author": {
+    "name": "Agentum"
+  }
+}

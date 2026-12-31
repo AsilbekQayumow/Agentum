@@ -1,0 +1,29 @@
+{
+  "Sayt": [
+    "architect",
+    "designer",
+    "frontend",
+    "backend",
+    "tester",
+    "reviewer"
+  ],
+  "Mobil ilova": [
+    "architect",
+    "designer",
+    "mobile",
+    "backend",
+    "tester"
+  ],
+  "O‘yin": [
+    "architect",
+    "game",
+    "3d-artist",
+    "tester"
+  ],
+  "Nashrga tayyorlash": [
+    "security",
+    "tester",
+    "devops",
+    "docs"
+  ]
+}
