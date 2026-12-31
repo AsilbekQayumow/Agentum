@@ -69,6 +69,8 @@ object Aloqa {
 
   // ---------- so'rov ----------
   val togri get() = line?.ochiq == true
+  // Fayl tanlash oynasi ochiq turganda kanal yopilib qolishi mumkin: qaytgach u tiklanguncha kutiladi
+  suspend fun togriKut() { if (togri) return; qayta(); withTimeoutOrNull(40000) { while (!togri) delay(300) } ?: xato("This needs the direct connection. Try again on another network.") }
   suspend fun call(name: String, vararg a: Any?, wait0: Long = 45000): JsonElement? {
     val args = JsonArray(a.map(::js)); line?.takeIf { it.ochiq }?.let { return it.sora(name, args, wait0) }; return sekin(name, args, wait0)
   }

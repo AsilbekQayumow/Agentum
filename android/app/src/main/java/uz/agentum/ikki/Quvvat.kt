@@ -82,8 +82,9 @@ object IlovaRo { var l by mutableStateOf<List<MacIlova>>(emptyList()); private v
 fun nomOl(c: Context, u: Uri): Pair<String, Long> { var n = u.lastPathSegment?.substringAfterLast('/') ?: "fayl"; var s = -1L; runCatching { c.contentResolver.query(u, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { if (it.moveToFirst()) { it.getString(0)?.let { x -> n = x }; if (!it.isNull(1)) s = it.getLong(1) } } }; return n to s }
 // Telefondagi fayl bo'laklab o'qiladi va Mac'ga boradi: katta fayl ham telefon xotirasini to'ldirmaydi
 suspend fun macga(d: Dastur, l: List<Uri>, dir: String?) {
-  if (!Aloqa.togri) xato("This needs the direct connection. Try again on another network."); var oxirgi = ""
+  var oxirgi = ""; d.yuk = nomOl(d.a, l[0]).first to 0f
   try {
+    Aloqa.togriKut()
     for (u in l) {
       val (n, size) = nomOl(d.a, u); val id = hex(tasodif(6)); d.yuk = n to 0f
       withContext(Dispatchers.IO) {

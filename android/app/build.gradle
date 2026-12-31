@@ -1,6 +1,6 @@
 // Agentum telefon ilovasi. Ichida sayt yo'q: hamma ekran Kotlin'da, Mac bilan to'g'ridan-to'g'ri gaplashadi
 plugins { id 'com.android.application'; id 'org.jetbrains.kotlin.android'; id 'org.jetbrains.kotlin.plugin.compose'; id 'org.jetbrains.kotlin.plugin.serialization' }
-def ver = (project.findProperty('ver') ?: '2.5.0').toString(), n = ver.tokenize('.').collect { it as int }
+def ver = (project.findProperty('ver') ?: '2.5.1').toString(), n = ver.tokenize('.').collect { it as int }
 android {
   namespace 'uz.agentum.ikki'
   compileSdk 36
@@ -26,6 +26,8 @@ dependencies {
   implementation 'androidx.activity:activity-compose:1.11.0'
   implementation 'androidx.lifecycle:lifecycle-runtime-compose:2.9.4'
   implementation 'androidx.biometric:biometric:1.1.0'
+  // biometric eski fragment 1.2.5 ni olib keladi: u bilan fayl tanlash va ruxsat so'rash oynalari ilovani yiqitadi
+  implementation 'androidx.fragment:fragment:1.8.9'
   implementation 'androidx.work:work-runtime-ktx:2.10.5'
   implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0'
   androidTestImplementation platform('androidx.compose:compose-bom:2025.09.00')
