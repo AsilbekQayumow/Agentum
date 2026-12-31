@@ -1,3 +1,3 @@
-const { contextBridge, ipcRenderer } = require('electron');
-const IN = ['open', 'close', 'back', 'look', 'restart'], OUT = ['answer', 'fail', 'hand', 'gone', 'live', 'dark', 'log', 'restarted'];
-contextBridge.exposeInMainWorld('host', { on: (n, f) => { if (IN.includes(n)) { ipcRenderer.removeAllListeners(`host:${n}`); ipcRenderer.on(`host:${n}`, (_e, x) => f(x)); } }, send: (n, x) => { if (OUT.includes(n)) ipcRenderer.send(`host:${n}`, x); } });
+const { contextBridge, ipcRenderer } = require('electron'); const cam = process.argv.includes('--agentum-kamera'), P = cam ? 'kam' : 'host';
+const IN = ['open', 'close', 'back', 'look', 'restart', 'renew'], OUT = ['answer', 'fail', 'hand', 'gone', 'live', 'dark', 'log', 'restarted', 'mic', 'piece', 'rec'];
+contextBridge.exposeInMainWorld('host', { cam, on: (n, f) => { if (IN.includes(n)) { ipcRenderer.removeAllListeners(`${P}:${n}`); ipcRenderer.on(`${P}:${n}`, (_e, x) => f(x)); } }, send: (n, x) => { if (OUT.includes(n)) ipcRenderer.send(`${P}:${n}`, x); } });

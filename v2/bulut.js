@@ -11,8 +11,8 @@ function verify(jwk, body, sig) {
 
 class Cloud {
   // store: {id, on, devices}; state(): telefonga holat; call(nom, args): ruxsat etilgan amal
-  constructor({ account, store, save, state, call, alert = () => [], direct = () => false, hot = () => false, name = 'Mac', changed = () => {}, fast = FAST, slow = SLOW }) {
-    Object.assign(this, { account, save, state, call, alert, direct, hot, name, changed, fast, slow }); this.id = store.id || crypto.randomBytes(8).toString('hex'); this.on = !!store.on; this.devices = store.devices || []; this.asking = []; this.done = new Map(); this.answers = []; this.active = 0; this.error = '';
+  constructor({ account, store, save, state, call, alert = () => [], mini = () => ({}), direct = () => false, hot = () => false, name = 'Mac', changed = () => {}, fast = FAST, slow = SLOW }) {
+    Object.assign(this, { account, save, state, call, alert, mini, direct, hot, name, changed, fast, slow }); this.id = store.id || crypto.randomBytes(8).toString('hex'); this.on = !!store.on; this.devices = store.devices || []; this.asking = []; this.done = new Map(); this.answers = []; this.active = 0; this.error = '';
     if (!store.id) this.keep(); if (this.on) this.loop();
   }
   keep() { this.save({ id: this.id, on: this.on, devices: this.devices }); }
@@ -26,7 +26,7 @@ class Cloud {
   }
   me() { return `/users/${this.account.user.uid}`; }
   drop() { return this.raw(`${this.me()}/live/${this.id}`, { method: 'DELETE' }); }
-  loop() { clearTimeout(this.timer); if (!this.on) return; this.timer = setTimeout(async () => { if (this.account.user) try { await this.poll(); const a = JSON.stringify(this.alert()); if (a !== this.told) { await this.push(true); this.told = a; } this.error = ''; } catch (e) { if (this.error !== e.message) { this.error = e.message; this.changed(); } } this.loop(); }, this.first ? (Date.now() < this.active || this.hot() ? this.fast : this.slow) : 0); this.first = true; }
+  loop() { clearTimeout(this.timer); if (!this.on) return; this.timer = setTimeout(async () => { if (this.account.user) try { await this.poll(); const n = this.mini(), a = JSON.stringify([this.alert(), n.rest, n.ac, n.mode, n.then, n.pend?.at, n.locked, Math.ceil((n.pct ?? 100) / 10)]); if (a !== this.told) { await this.push(true); this.told = a; } this.error = ''; } catch (e) { if (this.error !== e.message) { this.error = e.message; this.changed(); } } this.loop(); }, this.first ? (Date.now() < this.active || this.hot() ? this.fast : this.slow) : 0); this.first = true; }
   async poll() {
     if (Date.now() - (this.beat || 0) > 5 * 60000) { this.beat = Date.now(); this.sent = ''; await this.push(true); }
     const l = await this.raw(`${this.me()}:runQuery`, { method: 'POST', body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'cmd' }], where: { fieldFilter: { field: { fieldPath: 'to' }, op: 'EQUAL', value: { stringValue: this.id } } }, limit: 20 } }) });
@@ -48,10 +48,12 @@ class Cloud {
     this.answers = [...this.answers, { id: b.id, ...r }].slice(-12); this.sent = ''; await this.push();
   }
   // Holat faqat telefon ochiq turganda va o'zgarganda yuboriladi
+  // O'chishdan oldingi oxirgi holat: natijalar telefonda Mac o'chiq bo'lsa ham o'qiladi
+  async last(f) { if (!this.on || !this.account.user) return; const s = this.state; this.state = f; this.active = Date.now() + 60000; this.sent = ''; try { await this.push(); } finally { this.state = s; this.quiet = Date.now() + 40000; } }
   async push(idle) {
-    if (!this.on || !this.account.user) return; const live = Date.now() < this.active; if (!live && !idle && !this.answers.some((x) => !this.seen?.has(x.id))) return; this.seen = new Set(this.answers.map((x) => x.id));
+    if (!this.on || !this.account.user || Date.now() < this.quiet) return; const live = Date.now() < this.active; if (!live && !idle && !this.answers.some((x) => !this.seen?.has(x.id))) return; this.seen = new Set(this.answers.map((x) => x.id));
     let s = live ? this.state() : null, t = JSON.stringify(s); for (let n = 20; s && Buffer.byteLength(t) > 500000 && n > 2; n = Math.floor(n / 2)) { s = { ...s, goals: s.goals.slice(0, n), cmds: {} }; t = JSON.stringify(s); }
-    const f = { name: this.name, state: live ? t : JSON.stringify({ alert: this.alert() }), answers: JSON.stringify(this.answers), devices: JSON.stringify(this.devices.map((d) => d.id)) }, sum = JSON.stringify(f); if (sum === this.sent) return; this.sent = sum;
+    const f = { name: this.name, state: live ? t : JSON.stringify({ alert: this.alert(), m: this.mini() }), answers: JSON.stringify(this.answers), devices: JSON.stringify(this.devices.map((d) => d.id)) }, sum = JSON.stringify(f); if (sum === this.sent) return; this.sent = sum;
     await this.raw(`${this.me()}/live/${this.id}`, { method: 'PATCH', body: JSON.stringify({ fields: { ...Object.fromEntries(Object.entries(f).map(([k, v]) => [k, { stringValue: v }])), at: { integerValue: String(Date.now()) } } }) });
   }
   stop() { clearTimeout(this.timer); this.on = false; }

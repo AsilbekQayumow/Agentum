@@ -17,6 +17,7 @@
       <meta-data android:name="android.app.shortcuts" android:resource="@xml/yorliq" />
     </activity>
     <service android:name=".Kuzatuv" android:exported="false" android:foregroundServiceType="specialUse"><property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Mac'dagi agentlar so'rovini darhol ko'rsatadi" /></service>
+    <receiver android:name=".Vidjet" android:exported="false" android:label="Agentum: Mac"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/vidjet" /></receiver>
     <receiver android:name=".Ornatish" android:exported="false" />
     <receiver android:name=".Javob" android:exported="false" />
   </application>

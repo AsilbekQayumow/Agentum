@@ -6,8 +6,8 @@ const LIVE = 60000;
 
 class Remote {
   // store: {get(), set(v)}; approve(ism): Mac'dagi rozilik; host.open(offer, ice) -> answer; host.close()
-  constructor({ store, approve, host, state = () => 'away', origins, ice = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }], changed = () => {}, now = Date.now, idle = 30 * 60000 }) {
-    Object.assign(this, { store, approve, host, state, origins, ice, changed, now, idle }); const s = store.get() || {}; this.phones = s.phones || {}; this.asks = new Map(); this.fails = []; this.session = null;
+  constructor({ store, approve, host, state = () => 'away', origins, ice = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }], changed = () => {}, now = Date.now, idle = 30 * 60000, camMax = 2 * 3600000 }) {
+    Object.assign(this, { store, approve, host, state, origins, ice, changed, now, idle, camMax }); const s = store.get() || {}; this.phones = s.phones || {}; this.asks = new Map(); this.fails = []; this.session = null;
     if (s.key) this.key = crypto.createPrivateKey({ key: Buffer.from(s.key, 'base64'), format: 'der', type: 'pkcs8' }); else { this.key = crypto.generateKeyPairSync('ec', { namedCurve: 'P-256' }).privateKey; this.keep(); }
   }
   keep() { this.store.set({ phones: this.phones, key: this.key.export({ format: 'der', type: 'pkcs8' }).toString('base64') }); }
@@ -16,13 +16,15 @@ class Remote {
   async call(phone, name, a = {}) {
     if (!phone) throw new Error('This phone is not paired.');
     if (name === 'info') return { mac: this.pub(), ready: !!this.phones[phone], kind: this.phones[phone]?.kind || '', cred: this.phones[phone]?.cred || '', state: this.state(), ice: this.ice };
-    if (name === 'register') return this.register(phone, a); if (name === 'ask') return this.ask(phone); if (name === 'open') return this.open(phone, a);
+    if (name === 'register') return this.register(phone, a); if (name === 'ask') return this.ask(phone); if (name === 'open') return this.open(phone, a); if (name === 'cam') return this.camera(phone, a);
     // Shu seansning o'zini tiklash: yangi ulanish ochilmaydi, barmoq izi so'ralmaydi. Faqat o'sha telefon va o'sha seans
-    if (name === 'restart') { const s = this.session, o = String(a.offer || ''); if (!s || s.phone !== phone || s.id !== a.id) throw new Error('Control was closed.'); if (!o.startsWith('v=0') || o.length > 40000) throw new Error('Bad connection request.'); const answer = await this.host.restart(o); return { answer, sig: this.sign(`${b64u(sha(o))}|${answer}`) }; }
+    if (name === 'restart') { const c = !!this.cam && this.cam.id === a.id, s = c ? this.cam : this.session, o = String(a.offer || ''); if (!s || s.phone !== phone || s.id !== a.id) throw new Error('Control was closed.'); if (!o.startsWith('v=0') || o.length > 40000) throw new Error('Bad connection request.'); const answer = await (c ? this.host.camRestart(o) : this.host.restart(o)); return { answer, sig: this.sign(`${b64u(sha(o))}|${answer}`) }; }
     if (name === 'log') return this.host.log?.() || '';
+    // Umumiy bufer: boshqaruv ochiq turganda qo'shimcha barmoq izi so'ralmaydi, faqat shu seansga
+    if (name === 'clip') { if (!this.session || this.session.phone !== phone || this.session.id !== a.id) throw new Error('Control was closed.'); return this.host.clip(); }
     if (name === 'forget') { this.remove(phone); return true; }
     // Kechikib kelgan "yopish" keyingi seansga tegmaydi: faqat o'z seansini yopadi
-    if (name === 'close') { if (this.session?.phone === phone && (!a.id || a.id === this.session.id)) this.close('phone'); return true; }
+    if (name === 'close') { if (this.cam?.phone === phone && this.cam.id === a.id) return this.camClose('phone'), true; if (this.session?.phone === phone && (!a.id || a.id === this.session.id)) this.close('phone'); return true; }
     throw new Error('Unknown action.');
   }
   // Barmoq izi kaliti bir marta, Mac oldida tasdiqlab ro'yxatga olinadi
@@ -32,7 +34,7 @@ class Remote {
     this.pending = true; let ok; try { ok = await this.approve(String(name || 'Phone').slice(0, 40)); } finally { this.pending = false; } if (!ok) throw new Error('Not allowed on the Mac.');
     this.phones[phone] = { ...(kind === 'android' ? { kind } : {}), cred, spki, rp, name: String(name || 'Phone').slice(0, 40), at: this.now(), count: 0 }; this.keep(); this.changed(); return true;
   }
-  remove(phone) { delete this.phones[phone]; this.keep(); if (this.session?.phone === phone) this.close('removed'); this.changed(); }
+  remove(phone) { delete this.phones[phone]; this.keep(); if (this.session?.phone === phone) this.close('removed'); if (this.cam?.phone === phone) this.camClose('removed'); this.changed(); }
   ask(phone) { if (!this.phones[phone]) throw new Error('Set up the fingerprint first.'); const nonce = b64u(crypto.randomBytes(32)); this.asks.set(phone, { nonce, till: this.now() + LIVE }); return { nonce }; }
   // Android ilova: barmoq izi bilan ochiladigan kalit matnning o'zini imzolaydi. Matnda bir martalik son va aniq amal bor
   prove(phone, text, sig) {
@@ -58,6 +60,13 @@ class Remote {
     if (this.session) this.close('replaced'); const s = (this.session = { phone, at: this.now(), id: b64u(crypto.randomBytes(9)), key: b64u(crypto.randomBytes(32)) }); this.touch();
     try { const answer = await this.host.open(offer, this.ice); if (this.session !== s) throw new Error('Control was closed.'); this.changed(); return { answer, id: s.id, resume: s.key, ...(this.host.info?.() || {}), sig: this.sign(`${b64u(sha(offer))}|${answer}`) }; } catch (e) { if (this.session === s) this.close('error'); throw e; }
   }
+  // Kamera: har safar yangi barmoq izi, aynan shu ulanishga. Ekran boshqaruvi bilan birga ochiq turishi mumkin
+  async camera(phone, a) {
+    const offer = String(a.offer || ''); if (!offer.startsWith('v=0') || offer.length > 40000) throw new Error('Bad connection request.'); const o = this.prove(phone, String(a.text), String(a.sig)); if (o.n !== 'cam' || o.offer !== b64u(sha(offer))) throw new Error('The fingerprint was not confirmed.');
+    if (this.cam) this.camClose('replaced'); const c = (this.cam = { phone, at: this.now(), id: b64u(crypto.randomBytes(9)) }); this.camTimer = setTimeout(() => this.camClose('idle'), this.camMax); this.camTimer.unref?.();
+    try { const answer = await this.host.cam(offer, this.ice, this.phones[phone].name); if (this.cam !== c) throw new Error('The camera was closed.'); this.changed(); return { answer, id: c.id, sig: this.sign(`${b64u(sha(offer))}|${answer}`) }; } catch (e) { if (this.cam === c) this.camClose('error'); throw e; }
+  }
+  camClose(why) { if (!this.cam) return; clearTimeout(this.camTimer); this.cam = null; this.host.camShut?.(why); this.changed(); }
   // Internet uzilib qolsa, 90 soniya ichida barmoq izisiz davom etadi. Kalit bir martalik va faqat shifrlangan kanalda berilgan
   resume(phone, key) {
     const s = this.session, l = this.last, eq = (x) => typeof key === 'string' && key.length === x.length && crypto.timingSafeEqual(Buffer.from(key), Buffer.from(x)); if (!key || !this.phones[phone]) return false;

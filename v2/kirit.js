@@ -24,6 +24,8 @@ class Kirit {
     if (o.k === 'dark') o.on ? this.f.dark(this.f.main(), 0, 0, 1, 0, 0, 1, 0, 0, 1) : this.f.light();
     if (o.back) { await wait(30); this.f.warp({ x: o.back.x, y: o.back.y }); this.f.tie(1); this.last = o.back; }
   }
+  // Mac'ni qulflash: menyudagi "Lock Screen" bilan bir xil, ruxsat so'ramaydi. Ochilmasa, Control+Command+Q bosiladi
+  static lock() { const k = require(path.join(__dirname, 'koffi', 'koffi.node')); k.load('/System/Library/PrivateFrameworks/login.framework/Versions/Current/login').func('int SACLockScreenImmediate()')(); }
   stop() { try { this.f.light(); if (this.s) this.f.rel(this.s); } catch {} this.s = null; }
 }
 module.exports = { Kirit };

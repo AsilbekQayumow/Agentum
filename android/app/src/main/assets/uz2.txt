@@ -117,3 +117,112 @@ Send a report|Hisobot yuborish
 The pointer could not start on the Mac. Restart Agentum there.|Mac’da kursor ishga tushmadi. U yerda Agentum’ni qayta oching.
 Tap: click. Two fingers: scroll, or tap for right click. Hold: drag. Three fingers: desktops|Teging: bosish. Ikki barmoq: aylantirish, tegsangiz o‘ng tugma. Bosib turing: tortish. Uch barmoq: ish stollari
 Bad answer|Javob noto‘g‘ri
+Turned off|O‘chirilgan
+Restarting|Qayta yonyapti
+Resting. The phone can wake it|Tejamkor uyquda. Telefon uyg‘ota oladi
+Charging|Quvvat olyapti
+{} h {} min left|{} soat {} daqiqa yetadi
+free on disk|diskda bo‘sh
+memory in use|xotira band
+processor|protsessor
+Turns off in {} s|{} soniyada o‘chadi
+Restarts in {} s|{} soniyada qayta yonadi
+Cancelled. The Mac stays on.|Bekor qilindi. Mac yoniq qoladi.
+Camera|Kamera
+Wake|Uyg‘otish
+Rest|Uxlatish
+Lock|Qulflash
+Turn off|O‘chirish
+Sound|Ovoz
+Muted|Ovozsiz
+Apps|Ilovalar
+Clipboard|Bufer
+Screenshot|Skrinshot
+The Mac is awake|Mac uyg‘ondi
+The screen is dark and the Mac is locked. Wake it any time.|Ekran o‘chdi, Mac qulflandi. Istalgan payt uyg‘otasiz.
+The Mac is locked|Mac qulflangan
+When everything is done|Hamma ish tugagach
+The Mac rests. The phone can wake it|Mac tejamkor uyquga ketadi. Telefon uyg‘ota oladi
+The result reaches the phone, then the Mac turns off|Natija telefonga keladi, keyin Mac o‘chadi
+The Mac stays on|Mac yoniq qoladi
+Do nothing|Hech narsa qilinmaydi
+Saved. It happens after the next goal is done.|Saqlandi. Keyingi maqsad tugagach bajariladi.
+Turn the Mac off?|Mac o‘chirilsinmi?
+{} goal is still in progress. It stops and goes on when the Mac is on again.|{} ta maqsad hali ishlanyapti. U to‘xtaydi va Mac yonganda davom etadi.
+{} goals are still in progress. They stop and go on when the Mac is on again.|{} ta maqsad hali ishlanyapti. Ular to‘xtaydi va Mac yonganda davom etadi.
+The phone cannot turn it on again. If an app has unsaved work, macOS waits and nothing is lost.|Telefon uni qayta yoqa olmaydi. Ilovada saqlanmagan ish bo‘lsa, macOS kutadi va hech narsa yo‘qolmaydi.
+Restart|Qayta yoqish
+After a restart the Mac asks for its password. Until someone types it there, the phone cannot reach it.|Qayta yongach Mac parol so‘raydi. Uni Mac’ning o‘zida yozmaguncha telefon ulana olmaydi.
+Sound on the Mac|Mac ovozi
+This output has its own volume control.|Bu karnayning ovozi o‘zidan boshqariladi.
+Turn the sound on|Ovozni yoqish
+Mute|Ovozni o‘chirish
+Copied. Paste it anywhere on the phone.|Nusxalandi. Telefonda istalgan joyga qo‘ying.
+The picture is in the gallery|Rasm galereyada
+The Mac clipboard has no text or picture.|Mac buferida matn ham, rasm ham yo‘q.
+Shared clipboard|Umumiy bufer
+Copy on one, paste on the other. It goes through the encrypted connection.|Birida nusxalang, ikkinchisida qo‘ying. Shifrlangan aloqadan o‘tadi.
+Phone to Mac|Telefondan Mac’ga
+Mac to phone|Mac’dan telefonga
+The clipboard is empty.|Bufer bo‘sh.
+On the Mac now. Paste it there.|Mac’ga o‘tdi. U yerda qo‘yishingiz mumkin.
+Open on the Mac|Mac’da ochildi
+Apps on the Mac|Mac ilovalari
+Search|Qidirish
+On the Mac: {}|Mac’da: {}
+{} files are on the Mac: {}|{} ta fayl Mac’da: {}
+Files on the Mac|Mac fayllari
+Nothing here yet|Hozircha bo‘sh
+Send files to the Mac|Mac’ga fayl yuborish
+Send files to this folder|Shu papkaga fayl yuborish
+The microphone is not allowed on the Mac.|Mac’da mikrofonga ruxsat yo‘q.
+The recording did not start.|Yozish boshlanmadi.
+The camera was stopped on the Mac.|Kamera Mac’da to‘xtatildi.
+The camera was open for 2 hours, so it closed.|Kamera 2 soat ochiq turgani uchun yopildi.
+The camera is off|Kamera o‘chirildi
+The camera was closed.|Kamera yopildi.
+The camera did not open in time.|Kamera vaqtida ochilmadi.
+The photo is in the gallery|Surat galereyada
+Mac camera|Mac kamerasi
+Recording {}|Yozilyapti {}
+Open the camera|Kamerani ochish
+The Mac shows a sign while you watch, and its green light is on.|Siz ko‘rayotganda Mac ekranida yozuv turadi va yashil chiroq yonadi.
+Sound is on|Ovoz yoniq
+Take a photo|Suratga olish
+Record|Yozish
+Open Agentum once|Agentum’ni bir marta oching
+Going to rest|Uxlatilyapti
+Waking up|Uyg‘otilyapti
+No news|Xabar yo‘q
+Resting|Uyquda
+Locked|Qulflangan
+On|Yoniq
+The Mac did not answer|Mac javob bermadi
+The Mac went silent. The power or the internet at home may be off.|Mac jim qoldi. Uyda chiroq yoki internet o‘chgan bo‘lishi mumkin.
+Saved to the gallery|Galereyaga saqlandi
+Paste from the phone|Telefondagini qo‘yish
+Copy the selection to the phone|Belgilanganini telefonga olish
+The password did not work|Parol to‘g‘ri kelmadi
+Type the Mac password. It is not saved anywhere.|Mac parolini yozing. U hech qayerda saqlanmaydi.
+The Mac is about to turn off.|Mac o‘chish arafasida.
+The Mac could not turn off. Allow Automation for Agentum on the Mac.|Mac o‘chmadi. Mac’da Agentum’ga Automation ruxsatini bering.
+An app stopped the Mac from turning off. It may have unsaved work.|Bir ilova Mac o‘chishini to‘xtatdi. Unda saqlanmagan ish bo‘lishi mumkin.
+Everything is done. The Mac is resting.|Hamma ish tugadi. Mac tejamkor uyquda.
+The power went off. The battery has {}%.|Quvvat uzildi. Batareyada {}% bor.
+The power is back.|Quvvat qaytdi.
+The Mac battery has {}%.|Mac batareyasida {}% qoldi.
+Only {} GB is free on the Mac.|Mac’da atigi {} GB joy qoldi.
+The Mac was offline for {} min.|Mac {} daqiqa internetsiz turdi.
+This looks like a password, so it stays on the Mac.|Bu parolga o‘xshaydi, shuning uchun Mac’da qoladi.
+The Mac is locked. Open it first.|Mac qulflangan. Avval uni oching.
+The screenshot did not work.|Skrinshot olinmadi.
+This app is not on the Mac.|Bu ilova Mac’da yo‘q.
+The app did not open.|Ilova ochilmadi.
+There is no recording yet.|Hali yozuv yo‘q.
+Allow the camera for Agentum on the Mac: Settings, Phone.|Mac’da Agentum’ga kamera ruxsatini bering: Sozlamalar, Telefon.
+Allow Agentum to open files on the Mac: Settings, Phone.|Mac’da Agentum’ga fayl ruxsatini bering: Sozlamalar, Telefon.
+This Mac has no camera, or the lid is closed.|Bu Mac’da kamera yo‘q yoki qopqog‘i yopiq.
+This is no longer on the Mac.|Bu Mac’da endi yo‘q.
+Too many files at once.|Bir vaqtda juda ko‘p fayl.
+The video is still on the Mac|Video hali Mac’da
+Get the video|Videoni olish

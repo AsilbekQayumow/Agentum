@@ -30,14 +30,17 @@ object Xabarlar {
     old.filter { it !in keys }.forEach { nm.cancel(it.hashCode()) }; if (ochiq || (Build.VERSION.SDK_INT >= 33 && ilova.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)) return; new.take(6).forEach { chiqar(it) }
   }
   private fun chiqar(a: Alert) {
-    val id = "${a.g}:${a.k}:${a.a}".hashCode(); val go = PendingIntent.getActivity(ilova, id, Intent(ilova, Oyna::class.java).setAction("uz.agentum.MAQSAD").putExtra("g", a.g).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-    val text = when (a.k) { "perm" -> t(SORAYDI[a.what] ?: "Asks for permission"); "ready" -> t("Ready for you"); "answered" -> t("Has an answer"); else -> t(a.text) }
+    val id = "${a.g}:${a.k}:${a.a}".hashCode(); val go = PendingIntent.getActivity(ilova, id, Intent(ilova, Oyna::class.java).setAction("uz.agentum.MAQSAD").putExtra("g", a.g).apply { if (a.k == "mac") action = "uz.agentum.MACTAB" }.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    val text = when (a.k) { "perm" -> t(SORAYDI[a.what] ?: "Asks for permission"); "ready" -> t("Ready for you"); "answered" -> t("Has an answer"); "mac" -> t(a.text); else -> t(a.text) }
     val b = NotificationCompat.Builder(ilova, if (a.k == "ready" || a.k == "answered") "tayyor" else CH).setSmallIcon(R.drawable.belgi).setColor(0xff6a1bf5.toInt()).setContentTitle(a.title).setContentText(text).setStyle(NotificationCompat.BigTextStyle().bigText(if (a.k == "perm") "$text\n${a.text}" else text)).setContentIntent(go).setAutoCancel(true)
     // Ruxsat xabarnomadan berilmaydi: buyruq to'liq ko'rinib turishi kerak. Savolga esa shu yerning o'zida javob yozish mumkin
     if (a.k == "question") b.addAction(NotificationCompat.Action.Builder(0, t("Answer"), PendingIntent.getBroadcast(ilova, id, Intent(ilova, Javob::class.java).putExtra("g", a.g).putExtra("id", id), PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)).addRemoteInput(RemoteInput.Builder("javob").setLabel(t("Write your answer")).build()).build())
     runCatching { NotificationManagerCompat.from(ilova).notify(id, b.build()) }
   }
-  suspend fun tekshir() { if (Akkaunt.user.value == null || Pref["mac"].isEmpty()) return; val m = Akkaunt.mac(Pref["mac"]) ?: return; val s = runCatching { J.parseToJsonElement(m.state) }.getOrNull()["alert"] as? JsonArray ?: return; kor(J.decodeFromJsonElement(kotlinx.serialization.builtins.ListSerializer(Alert.serializer()), s)) }
+  fun macHol(m: Akkaunt.Live): MacHol? = runCatching { J.decodeFromJsonElement(MacHol.serializer(), J.parseToJsonElement(m.state)["m"]!!) }.getOrNull()
+  // Uyda chiroq o'chsa, router ham o'chadi va Mac xabar bera olmaydi. Siz yo'g'ingizda u jim qolsa, buni telefonning o'zi sezadi
+  private fun jim(m: Akkaunt.Live, h: MacHol) { if (System.currentTimeMillis() - m.at < 12 * 60000 || h.off.isNotEmpty() || (h.mode == "home" && h.rest == 0L) || Pref["jim"] == "${m.at}") return; Pref["jim"] = "${m.at}"; if (Build.VERSION.SDK_INT < 33 || ilova.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) chiqar(Alert("", "mac", "jim", title = m.name, text = "The Mac went silent. The power or the internet at home may be off.")) }
+  suspend fun tekshir() { if (Akkaunt.user.value == null || Pref["mac"].isEmpty()) return; val m = Akkaunt.mac(Pref["mac"]) ?: return; macHol(m)?.let { Vidjet.kor(m.name, it, m.at); jim(m, it) }; val s = runCatching { J.parseToJsonElement(m.state) }.getOrNull()["alert"] as? JsonArray ?: return; kor(J.decodeFromJsonElement(kotlinx.serialization.builtins.ListSerializer(Alert.serializer()), s)) }
 }
 class Tekshir(c: Context, p: WorkerParameters) : CoroutineWorker(c, p) { override suspend fun doWork(): Result = runCatching { Xabarlar.tekshir(); Result.success() }.getOrDefault(Result.success()) }
 

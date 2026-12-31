@@ -1,5 +1,7 @@
 <resources>
   <color name="bg">#7215FC</color><color name="fon">#FFFFFF</color>
+  <color name="v_bg">#FFFFFF</color><color name="v_ink">#17151F</color><color name="v_mute">#625F6F</color><color name="v_lift">#ECEBF1</color><color name="v_btn">#6A1BF5</color><color name="v_need">#AD3F08</color>
+  <string name="v_uyqu">Uxlatish</string><string name="v_bosh">Boshqarish</string><string name="v_izoh">Mac holati, uxlatish va uyg‘otish</string>
   <string name="yangi">Agentum: yangi maqsad</string><string name="yangi_q">Yangi maqsad</string><string name="mac_q">Mac’ni boshqarish</string>
   <style name="Asos" parent="android:Theme.Material.Light.NoActionBar"><item name="android:windowBackground">@color/fon</item><item name="android:statusBarColor">@android:color/transparent</item><item name="android:navigationBarColor">@android:color/transparent</item></style>
 </resources>

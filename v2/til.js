@@ -15,6 +15,26 @@ Press Allow. System Settings opens at the right place.|“Ruxsat berish”ni bos
 Turn on the switch next to Agentum 2. If it is not in the list, press + and choose it in Applications.|Agentum 2 yonidagi tugmani yoqing. Ro‘yxatda bo‘lmasa, + ni bosib, uni Applications’dan tanlang.
 After Screen Recording, open Agentum again. Goals go on from where they were.|Ekranni yozishga ruxsat bergach, Agentum’ni qayta oching. Ishlar kelgan joyidan davom etadi.
 I turned it on. Restart Agentum|Yoqdim. Agentum’ni qayta ochish
+The Mac turns off in one minute.|Mac bir daqiqadan keyin o‘chadi.
+When everything is done|Hamma ish tugagach
+Do nothing|Hech narsa qilinmaydi
+Rest|Tejamkor uyqu
+Turn off|O‘chirish
+The Mac stays on|Mac yoniq qoladi
+The screen goes dark and the Mac locks. The phone can still wake it|Ekran o‘chadi va Mac qulflanadi. Telefon uni uyg‘ota oladi
+The result reaches the phone first. After that the phone can’t open the Mac|Avval natija telefonga yetadi. Keyin telefon Mac’ni ocha olmaydi
+Turning off. Cancel|O‘chyapti. Bekor qilish
+Restarting. Cancel|Qayta yonyapti. Bekor qilish
+The Mac is turning off|Mac o‘chyapti
+The Mac is restarting|Mac qayta yonyapti
+Open Agentum to cancel|Bekor qilish uchun Agentum’ni oching
+Camera|Kamera
+The phone sees the camera when you open it with your fingerprint|Barmoq izi bilan ochganingizda telefon kamerani ko‘radi
+The phone opens Desktop, Documents and Downloads|Telefon Desktop, Documents va Downloads papkalarini ochadi
+The camera is watched from the phone|Kamera telefondan ko‘rilyapti
+The phone sees the camera and hears the sound|Telefon kamerani ko‘ryapti va ovozni eshityapti
+The phone is recording the camera|Telefon kamerani yozib olyapti
+A file came from the phone|Telefondan fayl keldi
 Controlled from your phone|Telefoningizdan boshqarilyapti
 Agentum is working|Agentum ishlayapti
 Press Control, Option and U to take the Mac back|Mac’ni qaytarib olish uchun Control, Option va U ni bosing

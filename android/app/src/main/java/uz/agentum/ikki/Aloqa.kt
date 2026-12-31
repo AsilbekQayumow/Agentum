@@ -44,8 +44,8 @@ object Aloqa {
         var m = l.find { it.id == mac }; if (m == null && l.size == 1) { m = l[0]; ol(m.id) }; if (m == null) { yol.value = if (l.isEmpty()) Yol.YOQ else Yol.TANLASH; macs.value = Akkaunt.macs(); delay(3000); continue }
         javob(m.answers); val now = System.currentTimeMillis(); val juft = (runCatching { J.parseToJsonElement(m.devices) }.getOrNull() as? JsonArray)?.any { it.str() == Kalit.id } == true
         if (!juft) { yol.value = Yol.JUFT; if (now - hi > 20000) { hi = now; Akkaunt.yubor(mac, "hi", JsonArray(emptyList())) }; delay(1500); continue }
-        val s = runCatching { J.parseToJsonElement(m.state) }.getOrNull().obj(); val tirik = s != null && s.containsKey("goals"); if (tirik && line?.ochiq != true) qabul(s!!)
-        yol.value = if (tirik) Yol.SEKIN else if (now - m.at > 11 * 60000) Yol.UZOQ else Yol.ULANMOQDA
+        val s = runCatching { J.parseToJsonElement(m.state) }.getOrNull().obj(); val tirik = s != null && s.containsKey("goals"); if (line?.ochiq != true) { if (tirik) qabul(s!!) else s?.get("m").obj()?.let(::macYangi) }; val ochiq = s?.get("m")["off"].str().isNullOrEmpty()
+        yol.value = if (now - m.at > 11 * 60000 || !ochiq) Yol.UZOQ else if (tirik) Yol.SEKIN else Yol.ULANMOQDA
         if (opening?.isActive != true && now - tried > (if (fails == 0) 0L else minOf(120000L, 15000L * fails))) { tried = now; opening = launch { runCatching { ulan() }.onFailure { if (it is CancellationException) throw it; fails++; android.util.Log.i("Agentum", "kanal ochilmadi: ${(it as? Xato)?.matn ?: it}"); if (it is Xato) sabab.value = it.matn } } }
         if (now - hi > 40000) { hi = now; Akkaunt.yubor(mac, "hi", JsonArray(emptyList())) }; delay(if (wait.isNotEmpty() || opening?.isActive == true) 900 else 2000)
       } catch (e: CancellationException) { throw e } catch (e: Exception) { bad++; sabab.value = (e as? Xato)?.matn ?: "No internet connection."; if (bad > 1) yol.value = Yol.UZOQ; delay(minOf(15000L, 1500L * bad)) }
@@ -62,7 +62,9 @@ object Aloqa {
     val s = d["s"].obj() ?: return; val order = (d["o"] as? JsonArray)?.mapNotNull { it.str() } ?: return; if (goals.isEmpty()) (raw["goals"] as? JsonArray)?.forEach { goals[it["id"].str() ?: ""] = it }
     d["g"].obj()?.forEach { (k, v) -> goals[k] = v }; val l = order.mapNotNull { goals[it] }; goals.keys.retainAll(order.toSet()); raw = JsonObject(raw + s + ("goals" to JsonArray(l))); chiqar()
   }
-  private fun chiqar() { val h = runCatching { J.decodeFromJsonElement(Holat.serializer(), raw) }.onFailure { android.util.Log.e("Agentum", "holat", it) }.getOrNull() ?: return; holat.value = h; Xabarlar.kor(h.alert); if (Pref["lang"].isEmpty() && h.settings.lang != Til.lang && h.settings.lang in listOf("uz", "en")) { Pref["lang"] = h.settings.lang; fon.launch(Dispatchers.Main) { MavzuBus.f() } }; val n = System.currentTimeMillis(); if (n - saved > 5000) { saved = n; val x = raw; fon.launch(Dispatchers.IO) { runCatching { file.writeText(x.toString()) } } } }
+  // Oddiy payt akkauntda faqat Mac holati turadi: uyqu, batareya, o'chgan-o'chmagani
+  @Synchronized private fun macYangi(m: JsonObject) { if (raw.isEmpty() || raw["m"] == m) return; raw = JsonObject(raw + ("m" to m)); chiqar() }
+  private fun chiqar() { val h = runCatching { J.decodeFromJsonElement(Holat.serializer(), raw) }.onFailure { android.util.Log.e("Agentum", "holat", it) }.getOrNull() ?: return; holat.value = h; Xabarlar.kor(h.alert); if (h.m.diskAll > 0 || h.m.off.isNotEmpty()) Vidjet.kor(h.name, h.m, System.currentTimeMillis()); if (Pref["lang"].isEmpty() && h.settings.lang != Til.lang && h.settings.lang in listOf("uz", "en")) { Pref["lang"] = h.settings.lang; fon.launch(Dispatchers.Main) { MavzuBus.f() } }; val n = System.currentTimeMillis(); if (n - saved > 5000) { saved = n; val x = raw; fon.launch(Dispatchers.IO) { runCatching { file.writeText(x.toString()) } } } }
   private fun javob(a: String) { (runCatching { J.parseToJsonElement(a) }.getOrNull() as? JsonArray)?.forEach { x -> val w = wait.remove(x["id"].str() ?: return@forEach) ?: return@forEach; val e = x["error"].str(); if (e != null) w.completeExceptionally(Xato(e)) else w.complete(x["value"]) } }
 
   // ---------- so'rov ----------
@@ -93,7 +95,9 @@ object Rtc {
   val egl: EglBase by lazy { EglBase.create() }
   val fab: PeerConnectionFactory by lazy {
     PeerConnectionFactory.initialize(PeerConnectionFactory.InitializationOptions.builder(ilova).createInitializationOptions())
-    PeerConnectionFactory.builder().setVideoDecoderFactory(DefaultVideoDecoderFactory(egl.eglBaseContext)).setVideoEncoderFactory(DefaultVideoEncoderFactory(egl.eglBaseContext, false, false)).createPeerConnectionFactory()
+    // Mac ovozi media sifatida, karnaydan eshitiladi
+    val ovoz = org.webrtc.audio.JavaAudioDeviceModule.builder(ilova).setAudioAttributes(android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_MEDIA).setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build()).createAudioDeviceModule()
+    PeerConnectionFactory.builder().setAudioDeviceModule(ovoz).setVideoDecoderFactory(DefaultVideoDecoderFactory(egl.eglBaseContext)).setVideoEncoderFactory(DefaultVideoEncoderFactory(egl.eglBaseContext, false, false)).createPeerConnectionFactory()
   }
   fun conf(ice: List<PeerConnection.IceServer>) = PeerConnection.RTCConfiguration(ice).apply { sdpSemantics = PeerConnection.SdpSemantics.UNIFIED_PLAN; bundlePolicy = PeerConnection.BundlePolicy.MAXBUNDLE }
   // Tarmoq almashsa (4G, Wi-Fi) yangi yo'llar o'zi topiladi

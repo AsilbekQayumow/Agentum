@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/v_asos" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center_vertical" android:background="@drawable/v_fon" android:padding="16dp">
+  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+    <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical">
+      <TextView android:id="@+id/v_nom" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Mac" android:textColor="@color/v_ink" android:textSize="16sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" />
+      <TextView android:id="@+id/v_hol" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Agentum" android:textColor="@color/v_mute" android:textSize="13sp" android:maxLines="1" android:ellipsize="end" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="end" android:paddingStart="10dp">
+      <TextView android:id="@+id/v_bat" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="100%" android:textColor="@color/v_ink" android:textSize="16sp" android:textStyle="bold" />
+      <TextView android:id="@+id/v_quv" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="" android:textColor="@color/v_mute" android:textSize="13sp" android:maxLines="1" />
+    </LinearLayout>
+  </LinearLayout>
+  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="12dp">
+    <TextView android:id="@+id/v_uyqu" android:layout_width="0dp" android:layout_weight="1" android:layout_height="44dp" android:gravity="center" android:background="@drawable/v_tugma" android:text="@string/v_uyqu" android:textColor="@color/v_ink" android:textSize="14sp" android:textStyle="bold" android:maxLines="1" />
+    <TextView android:id="@+id/v_bosh" android:layout_width="0dp" android:layout_weight="1" android:layout_height="44dp" android:layout_marginStart="8dp" android:gravity="center" android:background="@drawable/v_asosiy" android:text="@string/v_bosh" android:textColor="#FFFFFFFF" android:textSize="14sp" android:textStyle="bold" android:maxLines="1" />
+  </LinearLayout>
+</LinearLayout>

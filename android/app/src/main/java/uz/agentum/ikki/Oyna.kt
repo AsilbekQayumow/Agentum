@@ -38,12 +38,12 @@ import kotlinx.coroutines.*
 import kotlinx.serialization.json.*
 import kotlin.math.*
 
-sealed interface Ek { data object Uy : Ek; data object Jamoa : Ek; data object Loyihalar : Ek; data object Kut : Ek; data object Mac : Ek; data class Maqsad(val id: String) : Ek; data class Loyiha(val id: String) : Ek; data object Ekran : Ek; data class Sozl(val k: String) : Ek; data object Ketdim : Ek; data class Papka(val p: String) : Ek }
+sealed interface Ek { data object Uy : Ek; data object Jamoa : Ek; data object Loyihalar : Ek; data object Kut : Ek; data object Mac : Ek; data class Maqsad(val id: String) : Ek; data class Loyiha(val id: String) : Ek; data object Ekran : Ek; data class Sozl(val k: String) : Ek; data object Ketdim : Ek; data class Papka(val p: String) : Ek; data object Kamera : Ek; data object Ilovalar : Ek; data class MacFayl(val p: String) : Ek }
 val TABS = listOf(Triple<Ek, String, String>(Ek.Uy, "home", "Home"), Triple(Ek.Jamoa, "orbit", "Team"), Triple(Ek.Loyihalar, "folder", "Projects"), Triple(Ek.Kut, "users", "Library"), Triple(Ek.Mac, "monitor", "Mac"))
 class Biriktir(val name: String, val uri: Uri)
 
 class Dastur(val a: FragmentActivity, val sc: CoroutineScope) {
-  val q = Qatlam(); val yo = mutableStateListOf<Ek>(Ek.Uy); val band = mutableStateMapOf<String, Boolean>(); var loyiha by mutableStateOf(Pref["loyiha"]); var matn by mutableStateOf(""); var vaqt by mutableStateOf(""); val fayl = mutableStateListOf<Biriktir>()
+  val q = Qatlam(); val yo = mutableStateListOf<Ek>(Ek.Uy); val band = mutableStateMapOf<String, Boolean>(); var loyiha by mutableStateOf(Pref["loyiha"]); var matn by mutableStateOf(""); var vaqt by mutableStateOf(""); val fayl = mutableStateListOf<Biriktir>(); var yuk by mutableStateOf<Pair<String, Float>?>(null)
   fun go(e: Ek) { if (yo.last() != e) yo.add(e) }; fun tab(e: Ek) { yo.clear(); yo.add(Ek.Uy); if (e != Ek.Uy) yo.add(e) }; fun ort() { if (yo.size > 1) yo.removeAt(yo.lastIndex) }
   fun ish(k: String, f: suspend () -> Unit) { if (band[k] == true) return; band[k] = true; sc.launch { try { f() } catch (e: CancellationException) { throw e } catch (e: Exception) { if ((e as? Xato)?.matn == "SOZLASH") barmoqSozla() else { if (e !is Xato) android.util.Log.e("Agentum", k, e); q.ayt(t((e as? Xato)?.matn ?: "Something went wrong. Try again.")) } } finally { band.remove(k) } } }
   suspend fun call(n: String, vararg v: Any?) = Aloqa.call(n, *v)
@@ -61,7 +61,7 @@ class Oyna : FragmentActivity() {
     setContent { Ildiz(d) }; if (Pref["kuzat"] == "1") runCatching { Kuzatuv.sozla(true) }
   }
   override fun onNewIntent(i: Intent) { super.onNewIntent(i); setIntent(i); ol(i) }
-  private fun ol(i: Intent?) { when (i?.action) { "uz.agentum.MAQSAD" -> i.getStringExtra("g")?.let { d.tab(Ek.Uy); d.go(Ek.Maqsad(it)) }; "uz.agentum.YANGI" -> d.tab(Ek.Uy); "uz.agentum.MAC" -> { d.tab(Ek.Mac); d.go(Ek.Ekran) }
+  private fun ol(i: Intent?) { when (i?.action) { "uz.agentum.MAQSAD" -> i.getStringExtra("g")?.let { d.tab(Ek.Uy); d.go(Ek.Maqsad(it)) }; "uz.agentum.YANGI" -> d.tab(Ek.Uy); "uz.agentum.MACTAB" -> d.tab(Ek.Mac); "uz.agentum.MAC" -> { d.tab(Ek.Mac); d.go(Ek.Ekran) }
     Intent.ACTION_SEND -> { d.tab(Ek.Uy); i.getStringExtra(Intent.EXTRA_TEXT)?.let { d.matn = it.take(8000) }; @Suppress("DEPRECATION") (i.getParcelableExtra<Uri>(Intent.EXTRA_STREAM))?.let { d.fayl.add(Biriktir(nomi(it), it)) }; i.action = null } } }
   fun nomi(u: Uri) = runCatching { contentResolver.query(u, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } }.getOrNull() ?: u.lastPathSegment?.substringAfterLast('/') ?: "fayl"
   override fun onStart() { super.onStart(); Xabarlar.ochiq = true; Aloqa.on(); d.sc.launch { delay(4000); if (System.currentTimeMillis() - Yangilash.st.value.at > 4 * 3600_000 || Yangilash.st.value.s == "perm") Yangilash.kor() } }
@@ -71,7 +71,7 @@ class Oyna : FragmentActivity() {
 @Composable fun Ildiz(d: Dastur) {
   val h by Aloqa.holat.collectAsStateWithLifecycle(); val y by Aloqa.yol.collectAsStateWithLifecycle(); var th by remember { mutableStateOf(Pref["tema"]) }; val dark = when (th) { "dark" -> true; "light" -> false; else -> isSystemInDarkTheme() }; val rev = remember { mutableIntStateOf(0) }
   DisposableEffect(Unit) { MavzuBus.f = { th = Pref["tema"]; Til.lang = Pref["lang"].ifEmpty { Til.lang }; rev.intValue++ }; onDispose { MavzuBus.f = {} } }
-  val v = LocalView.current; val ek = d.yo.last() == Ek.Ekran; SideEffect { androidx.core.view.WindowCompat.getInsetsController((v.context as FragmentActivity).window, v).run { isAppearanceLightStatusBars = !dark && !ek; isAppearanceLightNavigationBars = !dark && !ek } }
+  val v = LocalView.current; val ek = d.yo.last() == Ek.Ekran || d.yo.last() == Ek.Kamera; SideEffect { androidx.core.view.WindowCompat.getInsetsController((v.context as FragmentActivity).window, v).run { isAppearanceLightStatusBars = !dark && !ek; isAppearanceLightNavigationBars = !dark && !ek } }
   CompositionLocalProvider(LocalRang provides if (dark) Tun else Yorug, LocalD provides d) { key(rev.intValue) { Box(Modifier.fillMaxSize().background(C.bg)) {
     val hh = h; if (y == Yol.KIRISH) KirishE() else if (y == Yol.YOQ || y == Yol.TANLASH || y == Yol.JUFT) UlashE(y) else if (hh == null || hh.v == 0) Box(Modifier.fillMaxSize(), Alignment.Center) { UlanE(y) } else Asosiy(hh, y)
     Qatlamlar(d.q)
@@ -101,10 +101,10 @@ object MavzuBus { var f: () -> Unit = {} }
 
 // ---------- asosiy karkas ----------
 @Composable fun Asosiy(h: Holat, y: Yol) { val d = D; val e = d.yo.last(); BackHandler(d.yo.size > 1) { d.ort() }; val tab = TABS.any { it.first == e }; val rail = LocalConfiguration.current.screenWidthDp >= 720
-  Row(Modifier.fillMaxSize()) { if (rail && e != Ek.Ekran) Column(Modifier.fillMaxHeight().background(C.side).windowInsetsPadding(WindowInsets.systemBars).width(92.dp).padding(vertical = 16.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) { TABS.forEach { x -> TabT(x, d.yo.getOrNull(1) ?: Ek.Uy, h, Modifier.size(80.dp, 64.dp)) } }
+  Row(Modifier.fillMaxSize()) { if (rail && e != Ek.Ekran && e != Ek.Kamera) Column(Modifier.fillMaxHeight().background(C.side).windowInsetsPadding(WindowInsets.systemBars).width(92.dp).padding(vertical = 16.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) { TABS.forEach { x -> TabT(x, d.yo.getOrNull(1) ?: Ek.Uy, h, Modifier.size(80.dp, 64.dp)) } }
     Column(Modifier.weight(1f).fillMaxHeight()) {
-      AnimatedContent(e, Modifier.weight(1f), transitionSpec = { val ich = targetState !in TABS.map { it.first }; (fadeIn(tween(220)) + slideInHorizontally(tween(300, easing = Silliq)) { if (ich) it / 12 else 0 }) togetherWith fadeOut(tween(120)) }, label = "e") { x -> Box(Modifier.fillMaxSize(), Alignment.TopCenter) { Box(if (x == Ek.Ekran) Modifier.fillMaxSize() else Modifier.widthIn(max = 760.dp).fillMaxSize()) { when (x) {
-        Ek.Uy -> UyE(h, y); Ek.Jamoa -> JamoaE(h); Ek.Loyihalar -> LoyihalarE(h); Ek.Kut -> KutubxonaE(h); Ek.Mac -> MacE(h, y); is Ek.Maqsad -> h.goal(x.id)?.let { MaqsadE(h, it) } ?: Yoqoldi(); is Ek.Loyiha -> h.project(x.id)?.let { LoyihaE(h, it) } ?: Yoqoldi(); Ek.Ekran -> EkranE(h); is Ek.Sozl -> SozlE(h, x.k); Ek.Ketdim -> KetdimE(h); is Ek.Papka -> PapkaE(x.p)
+      AnimatedContent(e, Modifier.weight(1f), transitionSpec = { val ich = targetState !in TABS.map { it.first }; (fadeIn(tween(220)) + slideInHorizontally(tween(300, easing = Silliq)) { if (ich) it / 12 else 0 }) togetherWith fadeOut(tween(120)) }, label = "e") { x -> Box(Modifier.fillMaxSize(), Alignment.TopCenter) { Box(if (x == Ek.Ekran || x == Ek.Kamera) Modifier.fillMaxSize() else Modifier.widthIn(max = 760.dp).fillMaxSize()) { when (x) {
+        Ek.Uy -> UyE(h, y); Ek.Jamoa -> JamoaE(h); Ek.Loyihalar -> LoyihalarE(h); Ek.Kut -> KutubxonaE(h); Ek.Mac -> MacE(h, y); is Ek.Maqsad -> h.goal(x.id)?.let { MaqsadE(h, it) } ?: Yoqoldi(); is Ek.Loyiha -> h.project(x.id)?.let { LoyihaE(h, it) } ?: Yoqoldi(); Ek.Ekran -> EkranE(h); is Ek.Sozl -> SozlE(h, x.k); Ek.Ketdim -> KetdimE(h); is Ek.Papka -> PapkaE(x.p); Ek.Kamera -> KameraE(h); Ek.Ilovalar -> IlovalarE(h); is Ek.MacFayl -> MacFaylE(x.p)
       } } } }
       if (tab && !rail) Column(Modifier.background(C.bg)) { Chiziq(); Row(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars).height(64.dp)) { TABS.forEach { x -> TabT(x, e, h, Modifier.weight(1f).fillMaxHeight()) } } }
     } } }
