@@ -17,6 +17,9 @@ class Remote {
     if (!phone) throw new Error('This phone is not paired.');
     if (name === 'info') return { mac: this.pub(), ready: !!this.phones[phone], kind: this.phones[phone]?.kind || '', cred: this.phones[phone]?.cred || '', state: this.state(), ice: this.ice };
     if (name === 'register') return this.register(phone, a); if (name === 'ask') return this.ask(phone); if (name === 'open') return this.open(phone, a);
+    // Shu seansning o'zini tiklash: yangi ulanish ochilmaydi, barmoq izi so'ralmaydi. Faqat o'sha telefon va o'sha seans
+    if (name === 'restart') { const s = this.session, o = String(a.offer || ''); if (!s || s.phone !== phone || s.id !== a.id) throw new Error('Control was closed.'); if (!o.startsWith('v=0') || o.length > 40000) throw new Error('Bad connection request.'); const answer = await this.host.restart(o); return { answer, sig: this.sign(`${b64u(sha(o))}|${answer}`) }; }
+    if (name === 'log') return this.host.log?.() || '';
     if (name === 'forget') { this.remove(phone); return true; }
     // Kechikib kelgan "yopish" keyingi seansga tegmaydi: faqat o'z seansini yopadi
     if (name === 'close') { if (this.session?.phone === phone && (!a.id || a.id === this.session.id)) this.close('phone'); return true; }
@@ -84,8 +87,8 @@ class Hands {
     const p = at(this.cur || this.pos()), abs = Number.isFinite(m.x) && Number.isFinite(m.y); let q = p;
     if (m.t === 'move') q = at({ x: p.x + n(m.dx, 4000), y: p.y + n(m.dy, 4000) }); else if (abs) q = at({ x: b.x + n(m.x, 1) * b.width, y: b.y + n(m.y, 1) * b.height });
     const mods = MODS.filter((k) => Array.isArray(m.mods) && m.mods.includes(k)), btn = m.right ? 'right' : 'left', back = this.away && !this.down ? this.pos() : undefined, set = (o) => this.act(() => this.go({ ...o, back }, back || q));
-    if (m.t === 'move' || m.t === 'to') { if (!this.away || this.down) this.go({ k: 'move', ...q, drag: this.down }, q); } else if (m.t === 'click') { set({ k: 'click', ...q, btn, n: m.n === 2 ? 2 : 1, mods }); this.show('click'); }
-    else if (m.t === 'hold') { this.down = 'left'; this.act(() => this.go({ k: 'down', ...q, btn: 'left' }, q)); this.show('down'); } else if (m.t === 'drop') { this.release(q); this.show('up'); } else if (m.t === 'wheel') set({ k: 'wheel', ...q, dx: Math.round(n(m.dx, 600)), dy: Math.round(n(m.dy, 600)) });
+    if (m.t === 'move' || m.t === 'to') { if (!this.away || this.down) this.go({ k: 'move', ...q, drag: this.down }, q); } else if (m.t === 'click') { set({ k: 'click', ...q, btn, n: m.n === 2 ? 2 : 1, again: !!m.again, mods }); this.show('click'); }
+    else if (m.t === 'hold') { this.down = 'left'; this.act(() => this.go({ k: 'down', ...q, btn: 'left' }, q)); this.show('down'); } else if (m.t === 'drop') { this.release(q); this.show('up'); } else if (m.t === 'wheel') set({ k: 'wheel', ...q, mods, dx: Math.round(n(m.dx, 600)), dy: Math.round(n(m.dy, 600)) });
     else if (m.t === 'key') { const c = Object.hasOwn(KEYS, m.key) ? KEYS[m.key] : mods.length && Object.hasOwn(LET, m.key) ? LET[m.key] : null; if (c === null) return null; this.go({ k: 'key', c, mods }); }
     else if (m.t === 'text') { const s = [...String(m.text || '')].filter((c) => c >= ' ' && c !== '\u007f').slice(0, 200).join(''); if (!s) return null; this.go({ k: 'text', s }); } else return null;
     this.cur = q; this.show('pos', q); return { x: (q.x - b.x) / b.width, y: (q.y - b.y) / b.height };

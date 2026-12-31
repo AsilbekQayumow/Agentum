@@ -40,7 +40,7 @@ class Lines {
       l.late = setTimeout(() => { if (!l.live) this.drop(l); }, 45000); return { answer, sig: this.sign(`${b64u(crypto.createHash('sha256').update(offer).digest())}|${answer}`) };
     } catch (e) { this.drop(l); throw e; }
   }
-  drop(l) { if (this.all.get(l.phone) === l) this.all.delete(l.phone); clearTimeout(l.t); clearTimeout(l.late); clearTimeout(l.tick); if (l.gone) return; l.gone = true; for (const f of l.files.values()) f.end?.(); if (!l.win.isDestroyed()) l.win.destroy(); this.onGone?.(l); this.changed(); }
+  drop(l) { if (this.all.get(l.phone) === l) this.all.delete(l.phone); clearTimeout(l.t); clearTimeout(l.late); clearTimeout(l.tick); if (l.gone) return; l.gone = true; if (l.live) this.lost = Date.now(); for (const f of l.files.values()) f.end?.(); if (!l.win.isDestroyed()) l.win.destroy(); this.onGone?.(l); this.changed(); }
   close(phone) { const l = this.all.get(phone); if (l) this.drop(l); }
   send(l, o) { if (!l.gone && !l.win.isDestroyed()) l.win.webContents.send('liniya', 'send', l.out.out(o)); }
   async take(l, f) {

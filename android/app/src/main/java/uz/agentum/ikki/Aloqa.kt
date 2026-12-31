@@ -77,6 +77,8 @@ object Aloqa {
 
   // ---------- to'g'ridan-to'g'ri kanal ----------
   private fun pin(k: JsonObject, first: Boolean) { val o = buildJsonObject { put("x", k["x"]!!); put("y", k["y"]!!) }.toString(); val p = Pref["pin"]; if (p.isEmpty() || !p.startsWith(mac)) { if (first) Pref["pin"] = "$mac|$o" } else if (p != "$mac|$o") xato("This is not the Mac you paired. Pair again only while you are next to it.") }
+  // Aloqani tiklash buyrug'i tirik yo'ldan ketishi kerak: kanal 2,5 soniyada javob bermasa, akkaunt orqali yuboriladi
+  suspend fun signal(name: String, vararg a: Any?): JsonElement? { val args = JsonArray(a.map(::js)); val l = line?.takeIf { it.ochiq }; if (l != null) try { return l.sora(name, args, 2500) } catch (e: Xato) { if (!e.matn.startsWith("The Mac did not answer") && !e.matn.startsWith("The connection was lost")) throw e; yangila() }; return sekin(name, args, 12000) }
   suspend fun info(): JsonElement? { val i = call("remote", "info", emptyMap<String, String>()); pin(i["mac"].obj() ?: xato("The Mac did not answer. Check that it is on and Agentum is open."), true); return i }
   fun muzlar(i: JsonElement?): List<PeerConnection.IceServer> = (i["ice"] as? JsonArray)?.map { PeerConnection.IceServer.builder((it["urls"] as? JsonArray)?.mapNotNull { u -> u.str() } ?: listOf(it["urls"].str() ?: "")).createIceServer() } ?: emptyList()
   private var ice: List<PeerConnection.IceServer>? = null; private var kalit: JsonObject? = null
@@ -94,6 +96,8 @@ object Rtc {
     PeerConnectionFactory.builder().setVideoDecoderFactory(DefaultVideoDecoderFactory(egl.eglBaseContext)).setVideoEncoderFactory(DefaultVideoEncoderFactory(egl.eglBaseContext, false, false)).createPeerConnectionFactory()
   }
   fun conf(ice: List<PeerConnection.IceServer>) = PeerConnection.RTCConfiguration(ice).apply { sdpSemantics = PeerConnection.SdpSemantics.UNIFIED_PLAN; bundlePolicy = PeerConnection.BundlePolicy.MAXBUNDLE }
+  // Tarmoq almashsa (4G, Wi-Fi) yangi yo'llar o'zi topiladi
+  fun jonli(ice: List<PeerConnection.IceServer>) = conf(ice).apply { continualGatheringPolicy = PeerConnection.ContinualGatheringPolicy.GATHER_CONTINUALLY; iceConnectionReceivingTimeout = 4000; iceBackupCandidatePairPingInterval = 3000; tcpCandidatePolicy = PeerConnection.TcpCandidatePolicy.ENABLED }
   suspend fun set(f: (SdpObserver) -> Unit): SessionDescription? { val d = CompletableDeferred<SessionDescription?>(); f(object : SdpObserver { override fun onCreateSuccess(s: SessionDescription) { d.complete(s) }; override fun onSetSuccess() { d.complete(null) }; override fun onCreateFailure(e: String?) { d.completeExceptionally(Xato("The direct connection did not open.")) }; override fun onSetFailure(e: String?) { d.completeExceptionally(Xato("The direct connection did not open.")) } }); return d.await() }
 }
 open class Kuzat : PeerConnection.Observer {
@@ -102,11 +106,11 @@ open class Kuzat : PeerConnection.Observer {
   override fun onConnectionChange(s: PeerConnection.PeerConnectionState) = holat(s)
   override fun onSignalingChange(s: PeerConnection.SignalingState?) {}; override fun onIceConnectionChange(s: PeerConnection.IceConnectionState?) {}; override fun onIceConnectionReceivingChange(b: Boolean) {}; override fun onIceCandidate(c: IceCandidate?) {}; override fun onIceCandidatesRemoved(c: Array<out IceCandidate>?) {}; override fun onAddStream(s: MediaStream?) {}; override fun onRemoveStream(s: MediaStream?) {}; override fun onDataChannel(c: DataChannel?) {}; override fun onRenegotiationNeeded() {}; override fun onAddTrack(r: RtpReceiver?, s: Array<out MediaStream>?) {}
 }
-suspend fun taklifQil(pc: PeerConnection, k: Kuzat): String { val o = Rtc.set { pc.createOffer(it, MediaConstraints()) }!!; Rtc.set { pc.setLocalDescription(it, o) }; withTimeoutOrNull(3000) { k.terildi.await() }; return pc.localDescription.description }
+suspend fun taklifQil(pc: PeerConnection, k: Kuzat): String { val o = Rtc.set { pc.createOffer(it, MediaConstraints()) }!!; Rtc.set { pc.setLocalDescription(it, o) }; withTimeoutOrNull(1800) { k.terildi.await() }; return pc.localDescription.description }
 
 class Kanal(ice: List<PeerConnection.IceServer>) {
   @Volatile var ochiq = false; private set; private var over = false; private val open = CompletableDeferred<Unit>(); private val n = AtomicInteger(); private var fid = 0; private val wait = ConcurrentHashMap<Int, CompletableDeferred<JsonElement?>>(); private val parts = HashMap<Int, java.io.ByteArrayOutputStream>(); private var ping: Job? = null; private var lost: Job? = null
-  private val kuz = object : Kuzat() { override fun holat(s: PeerConnection.PeerConnectionState) { android.util.Log.i("Agentum", "kanal: $s"); lost?.cancel(); if (s == PeerConnection.PeerConnectionState.FAILED || s == PeerConnection.PeerConnectionState.CLOSED) fon.launch { yop() }; if (s == PeerConnection.PeerConnectionState.DISCONNECTED) lost = fon.launch { delay(5000); yop() } } }
+  private val kuz = object : Kuzat() { override fun holat(s: PeerConnection.PeerConnectionState) { android.util.Log.i("Agentum", "kanal: $s"); lost?.cancel(); if (s == PeerConnection.PeerConnectionState.FAILED || s == PeerConnection.PeerConnectionState.CLOSED) fon.launch { yop() }; if (s == PeerConnection.PeerConnectionState.DISCONNECTED) lost = fon.launch { delay(8000); yop() } } }
   private val pc = Rtc.fab.createPeerConnection(Rtc.conf(ice), kuz)!!; private val ch = pc.createDataChannel("ish", DataChannel.Init().apply { ordered = true })
   private val kirim = kotlinx.coroutines.channels.Channel<ByteArray>(kotlinx.coroutines.channels.Channel.UNLIMITED); private val oqim = fon.launch { for (b in kirim) runCatching { ol(b) }.onFailure { android.util.Log.e("Agentum", "kanal", it) } }
   init { ch.registerObserver(object : DataChannel.Observer { override fun onBufferedAmountChange(p: Long) {}; override fun onStateChange() { when (ch.state()) { DataChannel.State.OPEN -> { ochiq = true; open.complete(Unit) }; DataChannel.State.CLOSED -> fon.launch { yop() }; else -> {} } }; override fun onMessage(b: DataChannel.Buffer) { val a = ByteArray(b.data.remaining()); b.data.get(a); kirim.trySend(a) } }) }

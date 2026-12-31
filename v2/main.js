@@ -80,6 +80,8 @@ async function getUpdate() {
   try { let last = 0; await UP.install(UP.found, (p) => { if (p - last > 0.02 || p === 1) { last = p; setUpd({ part: p }); } }); setUpd({ state: 'ready' }); } catch (e) { setUpd({ state: 'error', error: e.message }); }
 }
 // ---------- telefon ----------
+// Yashirin oynalar fonda sekinlashmasligi kerak: ekran uzatish va aloqa shularda yuradi
+for (const k of ['disable-renderer-backgrounding', 'disable-background-timer-throttling', 'disable-backgrounding-occluded-windows']) app.commandLine.appendSwitch(k);
 let lines, phone, asked = false; const cutS = (s, n) => String(s || '').slice(0, n);
 // Telefon Mac bilan bir xil holatni ko'radi. Akkaunt orqali (sekin) yo'lda og'ir qismlari qisqartiriladi
 function phoneState(slow) {
@@ -96,11 +98,11 @@ const secret = (f) => ({ get: () => { try { return JSON.parse(safeStorage.decryp
 function link() {
   const cfg = JSON.parse(fs.readFileSync(path.join(__dirname, 'hisob.json'), 'utf8'));
   account = new Account({ config: cfg, auth: process.env.AB_SERVER, db: process.env.AB_SERVER, store: secret('hisob.bin'), changed: refresh, open: (u) => shell.openExternal(u), lang: () => E.settings.lang });
-  away = new Away({ store: secret('masofa.bin'), origins: [process.env.AB_SAYT || SITE], tr: (x) => L(x), busy: () => ({ working: E.goals.filter((g) => LIVE.includes(g.status)).length }), changed: refresh, notify: (_k, m) => { if (Notification.isSupported()) new Notification({ title: 'Agentum', body: L(m) }).show(); }, shutdown: () => execFile('osascript', ['-e', 'tell application "System Events" to shut down'], () => {}), hands: process.env.AB_SINOV ? (o) => console.log('QOL', JSON.stringify(o)) : undefined,
+  away = new Away({ store: secret('masofa.bin'), file: path.join(app.getPath('userData'), 'boshqaruv.log'), origins: [process.env.AB_SAYT || SITE], tr: (x) => L(x), busy: () => ({ working: E.goals.filter((g) => LIVE.includes(g.status)).length }), changed: refresh, notify: (_k, m) => { if (Notification.isSupported()) new Notification({ title: 'Agentum', body: L(m) }).show(); }, shutdown: () => execFile('osascript', ['-e', 'tell application "System Events" to shut down'], () => {}), hands: process.env.AB_SINOV ? (o) => console.log('QOL', JSON.stringify(o)) : undefined,
     approve: async (name) => { show(); if (process.env.AB_SINOV) return true; const r = await dialog.showMessageBox(win, { type: 'warning', message: L('Let this phone control the Mac?'), detail: `${name}\n\n${L('It will see the screen and use the pointer and keyboard, each time with its fingerprint. Allow it only if you are setting it up yourself right now.')}`, buttons: [L('Do not allow'), L('Allow')], defaultId: 0, cancelId: 0 }); return r.response === 1 && await sure(name); } });
   lines = new Lines({ sign: (x) => away.remote.sign(x), ice: away.remote.ice, call: phoneCall, state: () => phoneState(false), changed: refresh });
   phone = phoneApi({ E, API: { ...API, dirOf, refresh, backHome: () => away.back() }, web: () => web, remote: () => away.remote, home: process.env.AB_UY || app.getPath('home') });
-  cloud = new Cloud({ account, store: E.read('bulut.json', {}), save: (v) => E.write('bulut.json', v), state: () => phoneState(true), call: phoneCall, alert: alerts, direct: (d) => lines.has(d), name: HOST, changed: refresh }); cloud.onAsk = () => { show(); win.webContents.send('go', { page: 'settings', set: 'phone' }); };
+  cloud = new Cloud({ account, store: E.read('bulut.json', {}), save: (v) => E.write('bulut.json', v), state: () => phoneState(true), call: phoneCall, alert: alerts, hot: () => !!away.remote.session || Date.now() - (lines.lost || 0) < 120000, direct: (d) => lines.has(d), name: HOST, changed: refresh }); cloud.onAsk = () => { show(); win.webContents.send('go', { page: 'settings', set: 'phone' }); };
   account.restore().catch(() => {});
   // Ruxsat Tizim sozlamalarida berilgach, ekrandagi holat o'zi yangilanadi
   let was = ''; setInterval(() => { const c = away.checks(), t = `${c.screen}${c.hands}`; if (t !== was) { was = t; refresh(); } }, 2000);

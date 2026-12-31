@@ -11,8 +11,8 @@ function verify(jwk, body, sig) {
 
 class Cloud {
   // store: {id, on, devices}; state(): telefonga holat; call(nom, args): ruxsat etilgan amal
-  constructor({ account, store, save, state, call, alert = () => [], direct = () => false, name = 'Mac', changed = () => {}, fast = FAST, slow = SLOW }) {
-    Object.assign(this, { account, save, state, call, alert, direct, name, changed, fast, slow }); this.id = store.id || crypto.randomBytes(8).toString('hex'); this.on = !!store.on; this.devices = store.devices || []; this.asking = []; this.done = new Map(); this.answers = []; this.active = 0; this.error = '';
+  constructor({ account, store, save, state, call, alert = () => [], direct = () => false, hot = () => false, name = 'Mac', changed = () => {}, fast = FAST, slow = SLOW }) {
+    Object.assign(this, { account, save, state, call, alert, direct, hot, name, changed, fast, slow }); this.id = store.id || crypto.randomBytes(8).toString('hex'); this.on = !!store.on; this.devices = store.devices || []; this.asking = []; this.done = new Map(); this.answers = []; this.active = 0; this.error = '';
     if (!store.id) this.keep(); if (this.on) this.loop();
   }
   keep() { this.save({ id: this.id, on: this.on, devices: this.devices }); }
@@ -26,7 +26,7 @@ class Cloud {
   }
   me() { return `/users/${this.account.user.uid}`; }
   drop() { return this.raw(`${this.me()}/live/${this.id}`, { method: 'DELETE' }); }
-  loop() { clearTimeout(this.timer); if (!this.on) return; this.timer = setTimeout(async () => { if (this.account.user) try { await this.poll(); const a = JSON.stringify(this.alert()); if (a !== this.told) { await this.push(true); this.told = a; } this.error = ''; } catch (e) { if (this.error !== e.message) { this.error = e.message; this.changed(); } } this.loop(); }, this.first ? (Date.now() < this.active ? this.fast : this.slow) : 0); this.first = true; }
+  loop() { clearTimeout(this.timer); if (!this.on) return; this.timer = setTimeout(async () => { if (this.account.user) try { await this.poll(); const a = JSON.stringify(this.alert()); if (a !== this.told) { await this.push(true); this.told = a; } this.error = ''; } catch (e) { if (this.error !== e.message) { this.error = e.message; this.changed(); } } this.loop(); }, this.first ? (Date.now() < this.active || this.hot() ? this.fast : this.slow) : 0); this.first = true; }
   async poll() {
     if (Date.now() - (this.beat || 0) > 5 * 60000) { this.beat = Date.now(); this.sent = ''; await this.push(true); }
     const l = await this.raw(`${this.me()}:runQuery`, { method: 'POST', body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'cmd' }], where: { fieldFilter: { field: { fieldPath: 'to' }, op: 'EQUAL', value: { stringValue: this.id } } }, limit: 20 } }) });

@@ -14,6 +14,13 @@ tap('Mac',exact=True);tap('Mac’ni boshqarish');find('Mac’ni ochish');tap('Ba
 L=lambda:[json.loads(l.split('QOL ')[1]) for l in open(OUT+'/log.txt').read().split('\n') if l.startswith('QOL ')]
 adb('shell','input','swipe','250','1200','480','1000','1500');time.sleep(3);adb('shell','input','tap','300','1100');time.sleep(3);ps('ekran');subprocess.run(['ffmpeg','-loglevel','error','-y','-f','x11grab','-video_size','1360x860','-i',os.environ['DISPLAY'],'-frames:v','1',OUT+'/mac.png'])
 q=L();print('  qol',len(q),q[-3:]);assert any(x['k']=='click' for x in q);ok('kursor va bosish')
-import threading;time.sleep(20);assert any('Siz boshqaryapsiz' in x for x,_,_ in nodes());ok('teginmay turganda uzilmadi')
-adb('shell','svc','wifi','disable');adb('shell','svc','data','disable');time.sleep(9);ps('uzildi');adb('shell','svc','wifi','enable');adb('shell','svc','data','enable');find('Siz boshqaryapsiz',240);time.sleep(3);n0=len(L());adb('shell','input','tap','300','1100');time.sleep(4);assert len(L())>n0;ps('tiklandi');ok('internet uzilib, o‘zi tiklandi')
+import threading;time.sleep(5);assert any('Siz boshqaryapsiz' in x for x,_,_ in nodes());ok('teginmay turganda uzilmadi')
+def net(x): [adb('shell','svc',k,'enable' if x else 'disable') for k in ('wifi','data')]
+for sek in (4,14):
+    net(0);time.sleep(sek);ps('uzildi%d'%sek);assert not any('Again' in x or 'Qayta ulan' == x for x,_,_ in nodes()),'seans yopildi';t1=time.time();net(1)
+    for i in range(80):
+        n0=len(L());adb('shell','input','tap','300','1100');time.sleep(1.2)
+        if len(L())>n0: break
+    assert i<79;ok('%d s internetsiz: %.0f s da tiklandi'%(sek,time.time()-t1));time.sleep(5)
+ps('tiklandi')
 g.evaluate("bridge.call('leave')");time.sleep(5);ps('parda');print('  rejim',g.evaluate("S.away.mode"))

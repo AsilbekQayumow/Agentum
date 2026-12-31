@@ -112,3 +112,8 @@ The pointer helper did not start on the Mac.|Mac’da kursor yordamchisi ishga t
 This phone was removed on the Mac.|Bu telefon Mac’da ro‘yxatdan olib tashlangan.
 Screen Recording is off on the Mac. Turn it on in Agentum: Settings, Phone.|Mac’da ekranni yozish ruxsati yo‘q. Agentum’da yoqing: Sozlamalar, Telefon.
 Accessibility is off on the Mac, so clicks do not work. Turn it on in Agentum: Settings, Phone.|Mac’da maxsus imkoniyatlar ruxsati yo‘q, shuning uchun bosish ishlamaydi. Agentum’da yoqing: Sozlamalar, Telefon.
+Weak internet. Restoring|Internet sust. Tiklanyapti
+Send a report|Hisobot yuborish
+The pointer could not start on the Mac. Restart Agentum there.|Mac’da kursor ishga tushmadi. U yerda Agentum’ni qayta oching.
+Tap: click. Two fingers: scroll, or tap for right click. Hold: drag. Three fingers: desktops|Teging: bosish. Ikki barmoq: aylantirish, tegsangiz o‘ng tugma. Bosib turing: tortish. Uch barmoq: ish stollari
+Bad answer|Javob noto‘g‘ri
