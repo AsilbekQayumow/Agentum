@@ -1,0 +1,4 @@
+const koffi = require('koffi'); const cg = koffi.load('/System/Library/Frameworks/ApplicationServices.framework/ApplicationServices'), cf = koffi.load('/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation');
+const P = koffi.struct('CGPoint', { x: 'double', y: 'double' });
+const ev = cg.func('void* CGEventCreateMouseEvent(void*, uint32_t, CGPoint, uint32_t)'), post = cg.func('void CGEventPost(uint32_t, void*)'), mk = cg.func('void* CGEventCreate(void*)'), loc = cg.func('CGPoint CGEventGetLocation(void*)'), pre = cg.func('bool CGPreflightPostEventAccess()'), rel = cf.func('void CFRelease(void*)');
+const at = () => { const e = mk(null), p = loc(e); rel(e); return p; }; console.log('koffi ruxsat', pre(), 'oldin', at()); const e = ev(null, 5, { x: 321, y: 234 }, 0); post(0, e); rel(e); setTimeout(() => console.log('koffi keyin', at()), 300);
