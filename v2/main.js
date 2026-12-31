@@ -32,7 +32,7 @@ async function check() {
   if (claude) { const [a, b] = await Promise.all([E.auth(1), E.auth(2)]); auth = { 1: a, 2: b }; } refresh();
 }
 
-const state = () => ({ ...E.view(), pages: [...E.runs.values()].filter((x) => web?.views.get(x.key)?.view.webContents.getURL()).map((x) => x.key), auth, tools, version: VERSION, upd, away: away && { ...away.view(), auto: E.read('ruxsat.json', {}).auto || '', files: E.read('ruxsat.json', {}).files || '', asked }, m: qv?.view(), account: account?.view(), cloud: cloud?.view(), dark: nativeTheme.shouldUseDarkColors, mac, login: mac ? app.getLoginItemSettings().openAtLogin : false });
+const state = () => ({ ...E.view(), pages: [...E.runs.values()].filter((x) => web?.views.get(x.key)?.view.webContents.getURL()).map((x) => x.key), auth, tools, version: VERSION, upd, away: away && { ...away.view(), auto: E.read('ruxsat.json', {}).auto || '', files: E.read('ruxsat.json', {}).files || '', asked }, m: macMini(), account: account?.view(), cloud: cloud?.view(), dark: nativeTheme.shouldUseDarkColors, mac, login: mac ? app.getLoginItemSettings().openAtLogin : false });
 function push() {
   timer = null; const s = state(); lines?.refresh(); for (const w of [win, quick]) if (w && !w.isDestroyed()) w.webContents.send('state', s);
   const need = E.goals.filter((g) => g.ask || g.status === 'ready').length; tray?.setTitle(need ? ` ${need}` : ''); app.dock?.setBadge(E.goals.some((g) => g.ask) ? String(E.goals.filter((g) => g.ask).length) : '');

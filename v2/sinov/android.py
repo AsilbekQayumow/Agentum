@@ -3,13 +3,13 @@ import os,sys,subprocess,time,re,json,tempfile
 from xml.etree import ElementTree as ET
 from playwright.sync_api import sync_playwright
 ADB='/home/claude/sdk/platform-tools/adb';OUT=sys.argv[1];os.makedirs(OUT,exist_ok=True);R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));T=tempfile.mkdtemp(prefix='a2a-')
-P=T+'/home/Maktab sayti';H=T+'/home';os.makedirs(P);os.makedirs(H+'/data');os.makedirs(H+'/Hujjatlar/Eski loyiha')
+P=T+'/home/Maktab sayti';H=T+'/home';os.makedirs(P);os.makedirs(H+'/data');os.makedirs(H+'/Hujjatlar/Eski loyiha');[os.makedirs(T+'/ilovalar/'+x+'.app') for x in ('Safari','Notes','Calendar','Music','Keynote')];open(H+'/Hujjatlar/referat.txt','w').write('salom '*200)
 open(P+'/index.html','w').write('<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name=viewport content="width=device-width"><title>Maktab</title><link rel="stylesheet" href="uslub.css"></head><body><header><h1>Maktab sayti</h1><p>Bu sinov sahifasi</p></header><main><button>Ariza</button><p>Matn</p></main></body></html>')
 open(P+'/uslub.css','w').write('body{margin:0;font-family:sans-serif}header{background:#123a5a;color:#fff;padding:40px}main{padding:30px}');open(P+'/README.md','w').write('# Maktab sayti\n\n- birinchi\n- **ikkinchi**\n')
 E=dict(os.environ,HOME=H);[subprocess.run(c,shell=True,cwd=P,env=E,check=True) for c in ['git init -qb main','git config user.email t@t','git config user.name t','git add -A','git commit -qm x']]
 json.dump({'projects':[{'id':'p1','root':os.path.realpath(P),'name':'Maktab sayti','kind':'code','used':1,'at':1,'setup':'','test':'ls -la','dev':'','build':''}],'settings':{'lang':'uz','theme':'light'}},open(H+'/data/holat.json','w'))
-env=dict(E,AB_HOME=H+'/data',AB_UY=H,AB_WORK=T+'/ish',AB_CLAUDE=R+'/sinov/claude',AB_SINOV='1',AB_BOX='1',AB_KANAL='http://localhost:8900/kanal',AB_SERVER='http://127.0.0.1:8900')
-a=subprocess.Popen(['/tmp/e2/node_modules/electron/dist/electron','--no-sandbox','--remote-debugging-port=9333','--disable-features=WebRtcHideLocalIpsWithMdns',os.environ.get('APP','/home/claude/chiq/app')],env=env,stdout=open(OUT+'/log.txt','w'),stderr=subprocess.STDOUT)
+env=dict(E,AB_HOME=H+'/data',AB_UY=H,AB_WORK=T+'/ish',AB_CLAUDE=R+'/sinov/claude',AB_SINOV='1',AB_ILOVA=T+'/ilovalar',AB_BOX='1',AB_KANAL='http://localhost:8900/kanal',AB_SERVER='http://127.0.0.1:8900')
+a=subprocess.Popen(['/tmp/e2/node_modules/electron/dist/electron','--no-sandbox','--remote-debugging-port=9333','--disable-features=WebRtcHideLocalIpsWithMdns','--use-fake-device-for-media-stream',os.environ.get('APP','/home/claude/chiq/app')],env=env,stdout=open(OUT+'/log.txt','w'),stderr=subprocess.STDOUT)
 n=[0]
 def adb(*x,**k): return subprocess.run([ADB,*x],capture_output=True,timeout=k.get('t',90)).stdout
 def ps(name): n[0]+=1;open(f'{OUT}/{n[0]:02d}-{name}.png','wb').write(adb('exec-out','screencap','-p'));print('  rasm',n[0],name,flush=True)
