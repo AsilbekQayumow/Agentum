@@ -1,0 +1,1 @@
+(async()=>{const e=process.argv[2];const t=(await(await fetch("http://localhost:9444/json")).json()).find(x=>x.type=="page");const w=new WebSocket(t.webSocketDebuggerUrl);w.onopen=()=>w.send(JSON.stringify({id:1,method:"Runtime.evaluate",params:{expression:e,returnByValue:true,awaitPromise:true}}));w.onmessage=m=>{console.log(m.data.slice(0,1200));process.exit()}})()

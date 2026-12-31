@@ -1,5 +1,6 @@
-cat z-* > a.zip; ditto -xk a.zip x; A="$PWD/x/Agentum 2.app"; B="$A/Contents/MacOS/Agentum 2"; U="$HOME/Library/Application Support"
-for i in 1 2 3; do echo "== ochish $i"; "$B" --remote-debugging-port=9444 > l$i 2>&1 & P=$!; sleep 45; curl -s localhost:9444/json | grep '"url"\|"title"' | head -4
-[ $i = 1 ] && node -e '(async()=>{const t=(await(await fetch("http://localhost:9444/json")).json()).find(x=>x.type=="page");const w=new WebSocket(t.webSocketDebuggerUrl);w.onopen=()=>w.send(JSON.stringify({id:1,method:"Runtime.evaluate",params:{expression:"JSON.stringify([Object.keys(bridge),document.body.innerText.slice(0,300)])",returnByValue:true}}));w.onmessage=m=>{console.log(m.data.slice(0,900));process.exit()}})()'
-screencapture -x o$i.png; kill $P; sleep 3; grep -iv "gpu\|deprec" l$i | head -8; done
-find "$U" -maxdepth 3 -ipath "*agentum*" | head -30; find "$U" -path "*gentum*" -name "kirit.js" ; sips -Z 800 -s format jpeg -s formatOptions 45 o3.png --out o3.jpg >/dev/null; echo "RASM app $(base64 -i o3.jpg | tr -d '\n')"; exit 0
+cat z-* > a.zip; ditto -xk a.zip x; A="$PWD/x/Agentum 2.app"; B="$A/Contents/MacOS/Agentum 2"; U="$HOME/Library/Application Support/Agentum 2"
+"$B" --remote-debugging-port=9444 > l1 2>&1 & sleep 40
+K='(()=>{const b=[...document.querySelectorAll("button,[data-a]")].filter(x=>/update/i.test(x.innerText)).pop();if(!b)return "yoq";b.click();return b.outerHTML.slice(0,200)})()'
+for i in 1 2 3 4; do node c.js "$K"; sleep 15; done; node c.js 'document.body.innerText.slice(0,600)'
+find "$U" -name "kirit.js" -o -name "koffi.node"; sleep 5; pkill -f "MacOS/Agentum 2"; sleep 4
+"$B" --remote-debugging-port=9444 > l2 2>&1 & sleep 30; curl -s localhost:9444/json | grep '"url"'; node c.js 'document.body.innerText.slice(0,300)'; grep -iv "gpu\|XPC" l2 | head; pkill -f "MacOS/Agentum 2"; exit 0
