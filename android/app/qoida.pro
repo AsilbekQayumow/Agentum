@@ -2,3 +2,11 @@
 -keep class org.jni_zero.** { *; }
 -dontwarn org.webrtc.**
 -dontwarn org.jni_zero.**
+
+-keep class org.tensorflow.lite.** { *; }
+-dontwarn org.tensorflow.lite.**
+-dontwarn com.google.auto.value.**
+-keep class com.google.mlkit.** { *; }
+-keep class com.google.android.gms.internal.mlkit_vision_face** { *; }
+-keep class com.google.firebase.components.** { *; }
+-keep class * implements com.google.firebase.components.ComponentRegistrar { *; }

@@ -35,6 +35,8 @@ The camera is watched from the phone|Kamera telefondan ko‘rilyapti
 The phone sees the camera and hears the sound|Telefon kamerani ko‘ryapti va ovozni eshityapti
 The phone is recording the camera|Telefon kamerani yozib olyapti
 A file came from the phone|Telefondan fayl keldi
+The phone can now open the Mac with your face|Telefon endi Mac’ni yuzingiz bilan ham ochadi
+Can control the Mac with its fingerprint or face|Mac’ni barmoq izi yoki yuz bilan boshqara oladi
 Controlled from your phone|Telefoningizdan boshqarilyapti
 Agentum is working|Agentum ishlayapti
 Press Control, Option and U to take the Mac back|Mac’ni qaytarib olish uchun Control, Option va U ni bosing

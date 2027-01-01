@@ -91,12 +91,15 @@ suspend fun http(url: String, method: String = "GET", body: ByteArray? = null, h
 
 // ---------- kalitlar: Android Keystore'dan chiqarib bo'lmaydi ----------
 object Kalit {
-  private const val DEV = "agentum-telefon"; private const val BIO = "agentum-barmoq"
+  private const val DEV = "agentum-telefon"; private const val BIO = "agentum-barmoq"; private const val YUZ = "agentum-yuz"
   private val ks by lazy { KeyStore.getInstance("AndroidKeyStore").apply { load(null) } }
   val sinov get() = BuildConfig.DEBUG && BuildConfig.SERVER.isNotEmpty()
+  // Yuz kaliti: telefon qulfi ochiq bo'lgandagina ishlaydi, telefondan chiqarib bo'lmaydi
+  fun yuzNew(): String { ks.deleteEntry(YUZ); make(YUZ, false); return b64u(pub(YUZ).encoded) }; fun yuzOch() = ks.deleteEntry(YUZ); val yuzBor get() = ks.containsAlias(YUZ); fun yuzSign(x: String) = b64u(Signature.getInstance("SHA256withECDSA").run { initSign(ks.getKey(YUZ, null) as PrivateKey); update(x.toByteArray()); sign() })
   private fun make(name: String, bio: Boolean) {
     val g = KeyPairGenerator.getInstance(KeyProperties.KEY_ALGORITHM_EC, "AndroidKeyStore"); val s = KeyGenParameterSpec.Builder(name, KeyProperties.PURPOSE_SIGN).setAlgorithmParameterSpec(ECGenParameterSpec("secp256r1")).setDigests(KeyProperties.DIGEST_SHA256)
     if (bio && !sinov) { s.setUserAuthenticationRequired(true).setInvalidatedByBiometricEnrollment(true); if (Build.VERSION.SDK_INT >= 30) s.setUserAuthenticationParameters(0, KeyProperties.AUTH_BIOMETRIC_STRONG) else @Suppress("DEPRECATION") s.setUserAuthenticationValidityDurationSeconds(-1) }
+    if (name == YUZ && Build.VERSION.SDK_INT >= 28) s.setUnlockedDeviceRequired(true)
     g.initialize(s.build()); g.generateKeyPair()
   }
   private fun pub(name: String) = ks.getCertificate(name).publicKey as ECPublicKey

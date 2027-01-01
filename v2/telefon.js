@@ -2,7 +2,7 @@
 const fs = require('fs'), os = require('os'), path = require('path'), crypto = require('crypto'); const { execFile } = require('child_process'); const { LOCAL } = require('./guard');
 const PART = 384 * 1024, cut = (s, n) => String(s ?? '').slice(0, n), id = () => crypto.randomBytes(6).toString('hex');
 // Barmoq izisiz bajarilmaydi
-const FREE = new Set(['exec', 'ls', 'grab', 'clipGet', 'snap']), RED = new Set(['power', 'ls', 'grab', 'clipGet', 'snap', 'exec', 'addFolder', 'removeProject', 'permitRed', 'setCommands', 'unlock', 'back']);
+const FREE = new Set(['exec', 'ls', 'grab', 'clipGet', 'snap']), RED = new Set(['addFace', 'power', 'ls', 'grab', 'clipGet', 'snap', 'exec', 'addFolder', 'removeProject', 'permitRed', 'setCommands', 'unlock', 'back']);
 const HIDE = /^(\.|Library$|Applications$|node_modules$)/;
 
 function phoneApi({ E, API, web, remote, quv = () => null, lang = () => 'uz', home = os.homedir(), tmp = os.tmpdir() }) {
@@ -61,7 +61,7 @@ function phoneApi({ E, API, web, remote, quv = () => null, lang = () => 'uz', ho
   const run = async (name, args, l) => { if (!Object.hasOwn(P, name)) throw new Error('Unknown action.'); return P[name](...(['page', 'shot', 'fetch', 'take', 'zip', 'part', 'put', 'snap', 'camFile', 'ls', 'grab', 'drop'].includes(name) ? [args[0] || {}, l] : args)); };
   return async (name, args, phone, l) => {
     if (name === 'remote') return remote().call(phone, String(args[0]), args[1] || {});
-    if (name === 'proved') { const o = remote().prove(phone, String(args[0]), String(args[1])); if (!RED.has(o.n) || !Array.isArray(o.a)) throw new Error('Unknown action.'); if (o.n === 'unlock') { open(l).free = Date.now() + 10 * 60000; return l.free; } return (await run(o.n, o.a, l)) ?? null; }
+    if (name === 'proved') { const o = remote().prove(phone, String(args[0]), String(args[1])); if (!RED.has(o.n) || !Array.isArray(o.a)) throw new Error('Unknown action.'); if (o.n === 'unlock') { open(l).free = Date.now() + 10 * 60000; return l.free; } if (o.n === 'addFace') { const r = remote().addFace(phone, o.a[0], o); API.faceAdded?.(); return r; } return (await run(o.n, o.a, l)) ?? null; }
     // Terminal bir marta barmoq izi bilan 10 daqiqaga ochiladi, faqat shu ulanish uchun
     if (RED.has(name) && !(FREE.has(name) && l?.free > Date.now())) throw new Error('Confirm this with your fingerprint.');
     return (await run(name, args, l)) ?? null;

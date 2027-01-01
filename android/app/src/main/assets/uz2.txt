@@ -226,3 +226,39 @@ This is no longer on the Mac.|Bu Mac’da endi yo‘q.
 Too many files at once.|Bir vaqtda juda ko‘p fayl.
 The video is still on the Mac|Video hali Mac’da
 Get the video|Videoni olish
+Look at the phone|Telefonga qarang
+Bring your face into the circle|Yuzingizni doiraga keltiring
+Only one face should be seen|Faqat bitta yuz ko‘rinsin
+It is too dark here|Bu yer juda qorong‘i
+Come a little closer|Sal yaqinroq keling
+Keep your face in the circle|Yuzingizni doirada tuting
+Hold still|Qimirlamay turing
+Look straight|To‘g‘riga qarang
+Close your eyes and open them|Ko‘zingizni yuming va oching
+Turn your head a little to the side|Boshingizni sal yonga buring
+Now to the other side|Endi boshqa yonga
+The movement was not seen. Try again.|Harakat ko‘rinmadi. Yana urinib ko‘ring.
+The face was not recognized.|Yuz tanilmadi.
+This does not look like a live face. Try in better light.|Bu jonli yuzga o‘xshamadi. Yorug‘roq joyda urinib ko‘ring.
+It took too long. Try again in better light.|Juda uzoq davom etdi. Yorug‘roq joyda urinib ko‘ring.
+Cancelled.|Bekor qilindi.
+Update Agentum on the Mac first.|Avval Mac’dagi Agentum’ni yangilang.
+Add your face|Yuzingizni qo‘shish
+The camera is not allowed. Turn it on in the phone’s settings.|Kameraga ruxsat yo‘q. Uni telefon sozlamalarida yoqing.
+The picture is not saved and does not leave the phone.|Rasm saqlanmaydi va telefondan chiqmaydi.
+Use the fingerprint|Barmoq izi bilan
+This phone has no front camera.|Bu telefonda old kamera yo‘q.
+The front camera did not open.|Old kamera ochilmadi.
+Face|Yuz
+Opens the same things with your face. The fingerprint stays as a backup|O‘sha ishlarni yuz bilan ochadi. Barmoq izi zaxira bo‘lib qoladi
+Not recognized 5 times. It works again after your fingerprint|5 marta tanilmadi. Barmoq izidan keyin yana ishlaydi
+Opens the Mac and risky actions|Mac’ni va xavfli amallarni ochadi
+Change|O‘zgartirish
+Add it again|Qaytadan olish
+Remove the face|Yuzni o‘chirish
+The face was removed|Yuz o‘chirildi
+Every time, with your face or fingerprint.|Har safar yuz yoki barmoq izi bilan.
+Open with your face|Yuz bilan ochish
+Look at the front camera and turn your head a little. Then confirm with your fingerprint.|Old kameraga qarab, boshingizni sal burasiz. Keyin barmoq izi bilan tasdiqlaysiz.
+A phone camera sees no depth, so the fingerprint is stronger. Agentum checks that the face is alive and asks for a small movement each time.|Telefon kamerasi chuqurlikni ko‘rmaydi, shuning uchun barmoq izi kuchliroq. Agentum yuz jonli ekanini tekshiradi va har safar kichik harakat so‘raydi.
+The face is ready|Yuz tayyor

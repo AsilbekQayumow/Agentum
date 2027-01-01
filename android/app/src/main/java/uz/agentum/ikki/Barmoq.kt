@@ -24,9 +24,9 @@ object Barmoq {
     return d.await().run { update(text.toByteArray()); b64u(sign()) }
   }
   // Mac oldida bir marta ro'yxatdan o'tadi, Mac so'rab ruxsat beradi
-  suspend fun sozla() { if (!bor()) xato("Add a fingerprint in the phone’s settings first."); val spki = withContext(Dispatchers.IO) { Kalit.bioNew() }; Aloqa.call("remote", "register", mapOf("kind" to "android", "spki" to spki, "name" to Aloqa.qurilma), wait0 = 180000); Aloqa.info() }
+  suspend fun sozla() { if (!bor()) xato("Add a fingerprint in the phone’s settings first."); val spki = withContext(Dispatchers.IO) { Kalit.bioNew() }; Yuzim.och(); Aloqa.call("remote", "register", mapOf("kind" to "android", "spki" to spki, "name" to Aloqa.qurilma), wait0 = 180000); Aloqa.info() }
   suspend fun tayyor() = Kalit.bioBor && Aloqa.info()["kind"].str() == "android"
-  suspend fun isbot(a: FragmentActivity, title: String, o: Map<String, Any?>): Pair<String, String> { if (!tayyor()) xato("SOZLASH"); val nonce = Aloqa.call("remote", "ask", emptyMap<String, String>())["nonce"].str()!!; val text = js(o + ("nonce" to nonce)).toString(); return text to imzo(a, "agentum|$text", title) }
+  suspend fun isbot(a: FragmentActivity, title: String, o: Map<String, Any?>): Pair<String, String> { if (!tayyor()) xato("SOZLASH"); val yuz = o["n"] != "addFace" && Yuzim.yoniq && Aloqa.info()["face"].bool() && Yuzim.sora(title) == Yuzim.Natija.YUZ; val nonce = Aloqa.call("remote", "ask", emptyMap<String, String>())["nonce"].str()!!; val text = js(o + ("nonce" to nonce)).toString(); if (yuz) { Yuzim.tozala(); return text to Kalit.yuzSign("agentum|$text") }; val s = imzo(a, "agentum|$text", title); Yuzim.tozala(); return text to s }
   suspend fun bajar(a: FragmentActivity, title: String, name: String, vararg args: Any?): JsonElement? { val (text, sig) = isbot(a, title, mapOf("n" to name, "a" to args.toList())); return Aloqa.call("proved", text, sig, wait0 = 60000) }
 }
 

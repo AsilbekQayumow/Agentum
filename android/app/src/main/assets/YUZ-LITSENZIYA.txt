@@ -1,0 +1,2 @@
+yuz.tflite: MobileFaceNet. Apache-2.0 (github.com/sirius-ai/MobileFaceNet_TF); TFLite: BSD-3-Clause, Copyright (c) 2020 Marcos Carlomagno (github.com/MCarlomagno/FaceRecognitionAuth)
+jonli27.tflite, jonli40.tflite: MiniFASNet. Apache-2.0 (github.com/minivision-ai/Silent-Face-Anti-Spoofing); TFLite: Apache-2.0 (github.com/shubham0204/OnDevice-Face-Recognition-Android)

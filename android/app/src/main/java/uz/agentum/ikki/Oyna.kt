@@ -74,7 +74,7 @@ class Oyna : FragmentActivity() {
   val v = LocalView.current; val ek = d.yo.last() == Ek.Ekran || d.yo.last() == Ek.Kamera; SideEffect { androidx.core.view.WindowCompat.getInsetsController((v.context as FragmentActivity).window, v).run { isAppearanceLightStatusBars = !dark && !ek; isAppearanceLightNavigationBars = !dark && !ek } }
   CompositionLocalProvider(LocalRang provides if (dark) Tun else Yorug, LocalD provides d) { key(rev.intValue) { Box(Modifier.fillMaxSize().background(C.bg)) {
     val hh = h; if (y == Yol.KIRISH) KirishE() else if (y == Yol.YOQ || y == Yol.TANLASH || y == Yol.JUFT) UlashE(y) else if (hh == null || hh.v == 0) Box(Modifier.fillMaxSize(), Alignment.Center) { UlanE(y) } else Asosiy(hh, y)
-    Qatlamlar(d.q)
+    Qatlamlar(d.q); YuzOyna(d)
   } } }
 }
 object MavzuBus { var f: () -> Unit = {} }

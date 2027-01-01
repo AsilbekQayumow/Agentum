@@ -12,16 +12,17 @@ class Remote {
   }
   keep() { this.store.set({ phones: this.phones, key: this.key.export({ format: 'der', type: 'pkcs8' }).toString('base64') }); }
   pub() { const { kty, crv, x, y } = crypto.createPublicKey(this.key).export({ format: 'jwk' }); return { kty, crv, x, y }; }
-  view() { return { on: !!this.session, phone: this.session?.phone || '', since: this.session?.at || 0, phones: Object.entries(this.phones).map(([id, p]) => ({ id, name: p.name, at: p.at })) }; }
+  view() { return { on: !!this.session, phone: this.session?.phone || '', since: this.session?.at || 0, phones: Object.entries(this.phones).map(([id, p]) => ({ id, name: p.name, at: p.at, face: !!p.face })) }; }
   async call(phone, name, a = {}) {
     if (!phone) throw new Error('This phone is not paired.');
-    if (name === 'info') return { mac: this.pub(), ready: !!this.phones[phone], kind: this.phones[phone]?.kind || '', cred: this.phones[phone]?.cred || '', state: this.state(), ice: this.ice };
+    if (name === 'info') return { mac: this.pub(), ready: !!this.phones[phone], kind: this.phones[phone]?.kind || '', cred: this.phones[phone]?.cred || '', face: !!this.phones[phone]?.face, faceOk: true, state: this.state(), ice: this.ice };
     if (name === 'register') return this.register(phone, a); if (name === 'ask') return this.ask(phone); if (name === 'open') return this.open(phone, a); if (name === 'cam') return this.camera(phone, a);
     // Shu seansning o'zini tiklash: yangi ulanish ochilmaydi, barmoq izi so'ralmaydi. Faqat o'sha telefon va o'sha seans
     if (name === 'restart') { const c = !!this.cam && this.cam.id === a.id, s = c ? this.cam : this.session, o = String(a.offer || ''); if (!s || s.phone !== phone || s.id !== a.id) throw new Error('Control was closed.'); if (!o.startsWith('v=0') || o.length > 40000) throw new Error('Bad connection request.'); const answer = await (c ? this.host.camRestart(o) : this.host.restart(o)); return { answer, sig: this.sign(`${b64u(sha(o))}|${answer}`) }; }
     if (name === 'log') return this.host.log?.() || '';
     // Umumiy bufer: boshqaruv ochiq turganda qo'shimcha barmoq izi so'ralmaydi, faqat shu seansga
     if (name === 'clip') { if (!this.session || this.session.phone !== phone || this.session.id !== a.id) throw new Error('Control was closed.'); return this.host.clip(); }
+    if (name === 'dropFace') { this.dropFace(phone); return true; }
     if (name === 'forget') { this.remove(phone); return true; }
     // Kechikib kelgan "yopish" keyingi seansga tegmaydi: faqat o'z seansini yopadi
     if (name === 'close') { if (this.cam?.phone === phone && this.cam.id === a.id) return this.camClose('phone'), true; if (this.session?.phone === phone && (!a.id || a.id === this.session.id)) this.close('phone'); return true; }
@@ -34,13 +35,16 @@ class Remote {
     this.pending = true; let ok; try { ok = await this.approve(String(name || 'Phone').slice(0, 40)); } finally { this.pending = false; } if (!ok) throw new Error('Not allowed on the Mac.');
     this.phones[phone] = { ...(kind === 'android' ? { kind } : {}), cred, spki, rp, name: String(name || 'Phone').slice(0, 40), at: this.now(), count: 0 }; this.keep(); this.changed(); return true;
   }
+  // Yuz kaliti: faqat shu telefonning barmoq izi bilan qo'shiladi, yuzning o'zi bilan yangi yuz qo'shib bo'lmaydi. Yuz rasmi Mac'ga kelmaydi
+  addFace(phone, spki, o) { const p = this.phones[phone]; if (!p || p.kind !== 'android' || o.face !== false) throw new Error('The fingerprint was not confirmed.'); let k; try { k = crypto.createPublicKey({ key: Buffer.from(String(spki), 'base64url'), format: 'der', type: 'spki' }); } catch {} if (k?.asymmetricKeyType !== 'ec' || k.asymmetricKeyDetails.namedCurve !== 'prime256v1' || spki === p.spki) throw new Error('This key is not supported.'); p.face = { spki: String(spki), at: this.now() }; this.keep(); this.changed(); return true; }
+  dropFace(phone) { if (this.phones[phone]?.face) { delete this.phones[phone].face; this.keep(); this.changed(); } }
   remove(phone) { delete this.phones[phone]; this.keep(); if (this.session?.phone === phone) this.close('removed'); if (this.cam?.phone === phone) this.camClose('removed'); this.changed(); }
   ask(phone) { if (!this.phones[phone]) throw new Error('Set up the fingerprint first.'); const nonce = b64u(crypto.randomBytes(32)); this.asks.set(phone, { nonce, till: this.now() + LIVE }); return { nonce }; }
   // Android ilova: barmoq izi bilan ochiladigan kalit matnning o'zini imzolaydi. Matnda bir martalik son va aniq amal bor
   prove(phone, text, sig) {
     const p = this.phones[phone], q = this.asks.get(phone); this.asks.delete(phone); if (!p || p.kind !== 'android') throw new Error('Set up the fingerprint first.'); if (!q || q.till < this.now()) throw new Error('The request expired. Try again.');
     this.fails = this.fails.filter((t) => t > this.now() - 15 * 60000); if (this.fails.length >= 5) throw new Error('Too many failed tries. Wait 15 minutes.');
-    try { const o = JSON.parse(text); if (o.nonce !== q.nonce || !crypto.verify('sha256', Buffer.from(`agentum|${text}`), { key: Buffer.from(p.spki, 'base64url'), format: 'der', type: 'spki' }, Buffer.from(sig, 'base64url'))) throw 0; return o; } catch { this.fails.push(this.now()); throw new Error('The fingerprint was not confirmed.'); }
+    try { const o = JSON.parse(text), by = (k) => !!k && crypto.verify('sha256', Buffer.from(`agentum|${text}`), { key: Buffer.from(k, 'base64url'), format: 'der', type: 'spki' }, Buffer.from(sig, 'base64url')); if (o.nonce !== q.nonce) throw 0; const f = by(p.spki) ? false : by(p.face?.spki) ? true : null; if (f === null) throw 0; o.face = f; return o; } catch { this.fails.push(this.now()); throw new Error('The fingerprint was not confirmed.'); }
   }
   sign(text) { return crypto.sign('sha256', Buffer.from(text), { key: this.key, dsaEncoding: 'ieee-p1363' }).toString('base64url'); }
   verify(phone, offer, { client, auth, sig }) {
