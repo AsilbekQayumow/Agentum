@@ -3,6 +3,7 @@ const { app, BrowserWindow, desktopCapturer, ipcMain, dialog, net, shell, Notifi
 const { execFile } = require('child_process');
 const fs = require('fs'), path = require('path');
 const { Engine } = require('./engine');
+const { Apis, PRESETS } = require('./api');
 const { Lines } = require('./liniya'), { phoneApi } = require('./telefon');
 const { Browser } = require('./brauzer');
 const { T } = require('./til');
@@ -97,7 +98,7 @@ async function getUpdate() {
 // ---------- telefon ----------
 // Yashirin oynalar fonda sekinlashmasligi kerak: ekran uzatish va aloqa shularda yuradi
 for (const k of ['disable-renderer-backgrounding', 'disable-background-timer-throttling', 'disable-backgrounding-occluded-windows']) app.commandLine.appendSwitch(k);
-let lines, phone, asked = false; const cutS = (s, n) => String(s || '').slice(0, n);
+let lines, phone, apis, asked = false; const cutS = (s, n) => String(s || '').slice(0, n);
 // Telefon Mac bilan bir xil holatni ko'radi. Akkaunt orqali (sekin) yo'lda og'ir qismlari qisqartiriladi
 function phoneState(slow) {
   const v = state(), gs = v.goals.slice(0, slow ? 20 : 120), W = [win, quick].some((w) => w && !w.isDestroyed() && w.isVisible());
@@ -146,6 +147,11 @@ const API = {
   },
   account: async (op, a = {}) => { if (op === 'in') return account.signIn(a.email, a.password); if (op === 'up') return account.signUp(a.email, a.password, a.name); if (op === 'google') return account.signInWith('google'); if (op === 'reset') return account.reset(a.email); if (op === 'out') { for (const l of [...lines.all.values()]) lines.drop(l); cloud.set(false); account.signOut(); } },
   cloud: (op, id) => { if (op === 'on' && !account.user) throw new Error('Sign in first.'); if (op === 'on' || op === 'off') { if (op === 'off') for (const l of [...lines.all.values()]) lines.drop(l); return cloud.set(op === 'on'); } if (op === 'allow' || op === 'deny') return cloud.allow(id, op === 'allow'); },
+  apiPresets: () => PRESETS,
+  apiModels: (v) => apis.models(v),
+  apiSave: async (v) => { const id = await apis.save(v); refresh(); E.tick(); return id; },
+  apiUse: (id, on) => E.useApi(id, on),
+  apiRemove: (id) => { E.useApi(id, false); apis.remove(id); refresh(); },
   update: (op) => (op === 'check' ? lookUpdate(true) : op === 'get' ? getUpdate() : op === 'restart' ? (quitting = true, app.relaunch(), app.quit()) : null),
   state, check, log: (id) => E.log(id), changes: (id, t) => E.changes(id, t), why: (id, f) => E.why(id, f),
   add: (p, text, o = {}) => E.add(p, text, { files: (o.files || []).filter((f) => path.dirname(String(f)) === path.join(E.home, 'fayllar')), startAt: +o.startAt || 0 }),
@@ -204,7 +210,7 @@ async function fromOld() {
 if (!UP && !app.requestSingleInstanceLock()) app.quit();
 else app.whenReady().then(async () => {
   await loadPath(); await readPower(); setInterval(readPower, 60000).unref();
-  E = new Engine({ home: app.getPath('userData'), work: process.env.AB_WORK, packs, bin: process.env.AB_CLAUDE || 'claude', env: process.env, power: () => pw }); E.on('state', refresh); E.on('notify', note); E.on('accepted', refresh); E.on('notify', (n) => { if (['ready', 'answer'].includes(n.kind)) setTimeout(() => qv?.done(), 1500); });
+  E = new Engine({ apis: (apis = new Apis({ store: secret('api.bin') })), home: app.getPath('userData'), work: process.env.AB_WORK, packs, bin: process.env.AB_CLAUDE || 'claude', env: process.env, power: () => pw }); E.on('state', refresh); E.on('notify', note); E.on('accepted', refresh); E.on('notify', (n) => { if (['ready', 'answer'].includes(n.kind)) setTimeout(() => qv?.done(), 1500); });
   await fromOld(); look(); makeWindow(); await E.start(); link(); refresh(); check().catch(() => {});
   try { tray = new Tray(nativeImage.createFromPath(path.join(__dirname, 'img', 'trayTemplate.png'))); tray.on('click', () => tray.popUpContextMenu(trayMenu())); } catch {}
   globalShortcut.register('Control+Alt+Space', openQuick); nativeTheme.on('updated', refresh);

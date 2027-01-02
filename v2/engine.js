@@ -20,15 +20,15 @@ const line = (s, n = 200) => cut(String(s ?? '').replace(/\s+/g, ' ').trim(), n)
 const MIN = 60000, HOUR = 60 * MIN;
 const LIVE = ['sorting', 'working'];           // o'zi yuradigan maqsadlar
 const OPEN = ['queued', 'working', 'checking', 'failed']; // tugamagan vazifalar
-const DEFAULTS = { lang: 'en', theme: 'system', parallel: 3, battery: 2, hours: 3, steps: 12, rival: true, council: true, learn: true, sandbox: true, login: false, after: 'none', off: [], accounts: {}, models: {}, low: 15 };
+const DEFAULTS = { lang: 'en', theme: 'system', parallel: 3, battery: 2, hours: 3, steps: 12, rival: true, council: true, learn: true, sandbox: true, login: false, after: 'none', off: [], accounts: {}, models: {}, api: {}, low: 15 };
 const TWO = new Set(['reviewer', 'designer', 'writer', 'translator', 'researcher', 'docs', '3d-artist', 'security']);
 
 class Stop extends Error { constructor(m, code) { super(m); this.code = code; } }
 
 class Engine extends EventEmitter {
   // power(): {ac, pct, hot}; touch(text): qizil ruxsatni tasdiqlaydi
-  constructor({ home, work, packs, bin = 'claude', env = process.env, power = () => ({ ac: true }), every = 4000 }) {
-    super(); Object.assign(this, { home, bin, env, power, packs });
+  constructor({ home, work, packs, bin = 'claude', env = process.env, power = () => ({ ac: true }), every = 4000, apis = null }) {
+    super(); Object.assign(this, { home, bin, env, power, packs, apis });
     this.work = work || path.join(os.homedir(), '.agentum2', 'ish');
     fs.mkdirSync(path.join(home, 'maqsadlar'), { recursive: true }); fs.mkdirSync(this.work, { recursive: true });
     this.roles = {}; for (const d of fs.readdirSync(packs)) { const f = path.join(packs, d, 'agent.json'); if (fs.existsSync(f)) this.roles[d] = { ...JSON.parse(fs.readFileSync(f, 'utf8')), text: fs.readFileSync(path.join(packs, d, 'ROLE.md'), 'utf8') }; }
@@ -49,12 +49,16 @@ class Engine extends EventEmitter {
   task(g, id) { const t = g.tasks.find((x) => x.id === id); if (!t) throw new Error('Task not found.'); return t; }
   dir(g, x = 'yig') { return path.join(this.work, g.id, x); }
   branch(g, t) { return t ? `agentum/${g.id}-${t.id}` : `agentum/${g.id}`; }
-  acc(role) { return this.settings.accounts[role] || (TWO.has(role) ? 2 : 1); }
+  // Rol ishlaydigan joy: Claude akkaunti (1 yoki 2) yoki foydalanuvchi qo'shgan API ('api:<id>')
+  claude(role) { return this.settings.accounts[role] || (TWO.has(role) ? 2 : 1); }
+  api(role) { return this.apis?.get(this.settings.api[role]) || null; }
+  acc(role) { const a = this.api(role); return a ? `api:${a.id}` : this.claude(role); }
+  useApi(id, on) { if (on && !this.apis?.get(id)) throw new Error('This API was removed.'); const s = this.settings; s.api = Object.fromEntries(Object.entries(s.api).filter(([, x]) => x !== id)); if (on) for (const r of Object.keys(this.roles)) s.api[r] = id; for (const k of Object.keys(this.limits)) if (k === `api:${id}`) delete this.limits[k]; this.save(); this.tick(); }
   team() { return Object.values(this.roles).filter((r) => !['reviewer'].includes(r.id) && !this.settings.off.includes(r.id)); }
   model(role, hard) { return hard ? 'opus' : this.settings.models[role] || this.roles[role]?.model || 'sonnet'; }
 
   async start() {
-    await this.listen();
+    await this.listen(); await this.apis?.listen();
     this.box = !!this.settings.sandbox && (process.env.AB_BOX ? process.env.AB_BOX === '1' : process.platform === 'darwin' && spawnSync('sandbox-exec', ['-p', '(version 1)(allow default)', '/usr/bin/true'], { timeout: 5000 }).status === 0);
     await this.orphans();
     for (const g of this.goals) await this.recover(g).catch((e) => { g.note = e.message; this.save(g); });
@@ -107,7 +111,7 @@ class Engine extends EventEmitter {
     num('parallel', 1, 5); num('battery', 1, 5); num('hours', 1, 24); num('steps', 2, 12); num('low', 5, 80);
     for (const k of ['rival', 'learn', 'login']) if (typeof v[k] === 'boolean') s[k] = v[k];
     if (['en', 'uz', 'ru'].includes(v.lang)) s.lang = v.lang; if (['system', 'light', 'dark'].includes(v.theme)) s.theme = v.theme;
-    for (const [k, x] of Object.entries(v.accounts || {})) if (this.roles[k] && [1, 2].includes(x)) s.accounts[k] = x;
+    for (const [k, x] of Object.entries(v.accounts || {})) { if (!this.roles[k]) continue; if ([1, 2].includes(x)) { s.accounts[k] = x; delete s.api[k]; } else if (typeof x === 'string' && x.startsWith('api:') && this.apis?.get(x.slice(4))) s.api[k] = x.slice(4); }
     for (const [k, x] of Object.entries(v.models || {})) if (this.roles[k] && ['haiku', 'sonnet', 'opus'].includes(x)) s.models[k] = x;
     if (v.toggle && this.roles[v.toggle] && !['reviewer', 'developer', 'architect'].includes(v.toggle)) s.off = s.off.includes(v.toggle) ? s.off.filter((x) => x !== v.toggle) : [...s.off, v.toggle];
     this.save(); this.tick();
@@ -191,7 +195,7 @@ class Engine extends EventEmitter {
       const F = this.field(g); if (F) try { for (const x of F.read().pacts.slice(-12)) for (const to of x.to) if (this.roles[to]) pacts.push({ a: x.from, b: to, text: x.text, state: x.state, s: m(x.at), e: LIVE.includes(g.status) ? undefined : n }); } catch {}
     }
     const accounts = [1, 2].map((k) => { const l = this.limits[k]; if (!l || l.used == null || l.resetsAt * 1000 < now()) return null; return { name: `Account ${k}`, reset: m(l.resetsAt * 1000), points: (this.usage[k] || []).map((x) => ({ at: m(x.at), used: x.used })) }; }).filter(Boolean);
-    return J.board({ t0: 0, now: n, goals: gs.map((g) => ({ id: g.id, name: g.title })), agents: [...used].filter((x) => this.roles[x]).map((x) => { const R = this.roles[x]; return { id: x, role: x, name: R.name[this.settings.lang] || R.name.en, sub: `Account ${this.acc(x)}, ${this.model(x)}`, skills: ['ahd', ...R.skills], paused: this.held.includes(x) }; }), steps, pacts, accounts, slots: this.settings.parallel });
+    return J.board({ t0: 0, now: n, goals: gs.map((g) => ({ id: g.id, name: g.title })), agents: [...used].filter((x) => this.roles[x]).map((x) => { const R = this.roles[x]; return { id: x, role: x, name: R.name[this.settings.lang] || R.name.en, sub: this.api(x) ? `${this.api(x).name}, ${this.api(x).model}` : `Account ${this.claude(x)}, ${this.model(x)}`, skills: ['ahd', ...R.skills], paused: this.held.includes(x) }; }), steps, pacts, accounts, slots: this.settings.parallel });
   }
 
   // ---------- aylanish ----------
@@ -417,14 +421,17 @@ class Engine extends EventEmitter {
   permit(id, v, { sure } = {}) { const x = this.perms.get(id); if (!x) throw new Error('This request is already closed.'); if (v !== 'deny' && x.ask.level === 'red' && !sure) throw new Error('Touch ID is needed.'); if (v === 'always' && x.ask.level === 'yellow' && x.ask.key) { (this.always[x.project] ||= []).push(x.ask.key); this.save(); } this.say(x.goal, 'you', v === 'deny' ? 'deny' : 'allow', x.ask.text); x.done(v === 'deny' ? 'deny' : 'allow'); }
 
   // ---------- Claude Code ----------
-  envFor(acc) { const e = this.clean(); if (this.env.AB_SINOV) Object.assign(e, Object.fromEntries(Object.entries(this.env).filter(([k]) => /^(ANTHROPIC_|AB_|CLAUDE_CODE_)/.test(k)))); delete e.CLAUDECODE; if (acc === 2) e.CLAUDE_CONFIG_DIR = path.join(os.homedir(), '.claude-work'); return e; }
+  envFor(acc) { const e = this.clean(); if (this.env.AB_SINOV) Object.assign(e, Object.fromEntries(Object.entries(this.env).filter(([k]) => /^(ANTHROPIC_|AB_|CLAUDE_CODE_)/.test(k)))); delete e.CLAUDECODE;
+    // API agenti alohida papkada ishlaydi: Claude akkauntining kirish ma'lumoti boshqa xizmatga aslo ketmaydi
+    if (typeof acc === 'string') return Object.assign(e, this.apis.env(acc.slice(4)), { CLAUDE_CONFIG_DIR: path.join(this.home, 'claude-api') }); if (acc === 2) e.CLAUDE_CONFIG_DIR = path.join(os.homedir(), '.claude-work'); return e; }
   async run(g, t, role, prompt, { dir, session, shape, hard, readonly, tag }) {
     const R = this.roles[role] || this.roles.developer, acc = this.acc(role), mode = readonly || role === 'architect' ? 'read' : R.mode, key = tag ? `${g.id}-${tag}` : t ? (role === t.role ? t.id : `${t.id}-${role}`) : g.id; if (this.blocked(acc)) throw new Stop('limit', 'LIMIT');
+    const api = this.api(R.id), model = api ? api.model : this.model(role, hard);
     const hook = { type: 'http', url: `http://127.0.0.1:${this.port}/${key}`, headers: { Authorization: 'Bearer $AB_TOKEN' }, allowedEnvVars: ['AB_TOKEN'], timeout: 86400 }, p = this.project(g.project), pack = path.join(this.packs, R.id);
     const box = this.box ? { sandbox: { enabled: true, failIfUnavailable: true, autoAllowBashIfSandboxed: false, allowUnsandboxedCommands: true, network: { allowedDomains: ['registry.npmjs.org', 'pypi.org', 'files.pythonhosted.org'], allowLocalBinding: true }, filesystem: { denyWrite: [path.join(p.root, '.git')] } } } : {};
-    const args = ['-p', '--output-format', 'stream-json', '--verbose', '--permission-mode', 'default', '--settings', JSON.stringify({ ...box, hooks: { PreToolUse: [{ matcher: '*', hooks: [hook] }] } }), '--json-schema', JSON.stringify(P.SHAPE[shape]), `--append-system-prompt=${R.text}\n\nYou work inside Agentum, alone in your own copy of the project. Stay in this folder. Agentum saves versions itself: never commit.`, `--plugin-dir=${pack}`, `--model=${this.model(role, hard)}`];
+    const args = ['-p', '--output-format', 'stream-json', '--verbose', '--permission-mode', 'default', '--settings', JSON.stringify({ ...box, hooks: { PreToolUse: [{ matcher: '*', hooks: [hook] }] } }), '--json-schema', JSON.stringify(P.SHAPE[shape]), `--append-system-prompt=${R.text}\n\nYou work inside Agentum, alone in your own copy of the project. Stay in this folder. Agentum saves versions itself: never commit.`, `--plugin-dir=${pack}`, `--model=${model}`];
     if (R.assets?.some((x) => ['icons', 'fonts', 'tokens'].includes(x))) args.push(`--add-dir=${path.join(this.packs, '_umumiy')}`);
-    if (mode === 'write') args.push('--disallowedTools=AskUserQuestion,EnterWorktree,EnterPlanMode'); else args.push(`--tools=Read,Glob,Grep,Skill${mode === 'web' ? ',WebSearch,WebFetch' : ''}`);
+    if (mode === 'write') args.push('--disallowedTools=AskUserQuestion,EnterWorktree,EnterPlanMode'); else args.push(`--tools=Read,Glob,Grep,Skill${mode === 'web' ? (api && !/\/\/api\.anthropic\.com/.test(api.base) ? ',WebFetch' : ',WebSearch,WebFetch') : ''}`);
     const mcp = {};
     if (this.browser && !['architect'].includes(role)) { const c = await this.browser.config(key, dir, p); if (c) mcp.brauzer = c; }
     const F = this.field(g); if (F && t && role !== 'architect') { mcp.maydon = { command: process.execPath, args: [path.join(__dirname, 'maydon-mcp.js'), F.file, role], env: { ELECTRON_RUN_AS_NODE: '1' } }; args.push(`--plugin-dir=${path.join(this.packs, '_ahd')}`); }
@@ -442,7 +449,11 @@ class Engine extends EventEmitter {
       const end = () => { clearInterval(clock); if (this.runs.get(key) === me) { this.runs.delete(key); if (!this.closed) this.noted(); } for (const x of [...this.perms.values()]) if (x.goal === g.id && x.task === (t?.id || null) && x.ask.role === role) x.done('deny'); };
       c.on('error', (e) => { end(); no(new Stop(e.code === 'ENOENT' ? 'Claude Code is not installed.' : e.message, e.code === 'ENOENT' ? 'MISSING' : '')); });
       c.on('close', (code) => { if (buf) on(buf); end(); g.tokens += res?.usage?.output_tokens || 0; if (this.closed) return; if (me.stopped) return no(new Stop('', 'STOP'));
-        if (!res || res.is_error) { const m = String(res?.result || res?.errors?.join('\n') || err.trim() || `Claude Code stopped (${code}).`); if (lim || this.blocked(acc)) return no(new Stop(m, 'LIMIT')); if (/log ?in|authenticat|oauth|credential|401/i.test(m)) return no(new Stop(`Claude account ${acc} is not signed in.`, 'LOGIN')); if (session && /session|conversation/i.test(m) && t) { t.session = null; t.next = null; } return no(new Error(line(m, 600))); }
+        if (!res || res.is_error) { const m = String(res?.result || res?.errors?.join('\n') || err.trim() || `Claude Code stopped (${code}).`); if (lim || this.blocked(acc)) return no(new Stop(m, 'LIMIT'));
+          // API xizmatida limit bir daqiqadan keyin qayta sinaladi
+          if (api && /\b429\b|rate.?limit|quota/i.test(m)) { this.limits[acc] = { status: 'rejected', resetsAt: Math.ceil((now() + MIN) / 1000), kind: api.name, at: now() }; this.save(); return no(new Stop(m, 'LIMIT')); }
+          if (api && /\b40[13]\b|authenticat|api.?key/i.test(m)) return no(new Stop(`${api.name} did not accept the key. Check it in Settings, AI APIs.`, 'LOGIN'));
+          if (!api && /log ?in|authenticat|oauth|credential|401/i.test(m)) return no(new Stop(`Claude account ${acc} is not signed in.`, 'LOGIN')); if (session && /session|conversation/i.test(m) && t) { t.session = null; t.next = null; } return no(new Error(line(m, 600))); }
         const text = res.result || last; ok({ text, data: res.structured_output || parse(text), session: sid }); });
       c.stdin.on('error', () => {}); c.stdin.end(prompt);
     });
@@ -450,15 +461,15 @@ class Engine extends EventEmitter {
   // Ekrandagi "hozir nima bo'lyapti" qatori
   now(g, t, text) { const s = line(String(text).split(/(?<=[.!?])\s/)[0], 160); if (t) t.live = s; g.live = s; }
   kill(key) { const r = this.runs.get(key); if (!r) return; r.stopped = true; const s = (x) => { try { process.kill(-r.child.pid, x); } catch {} }; s('SIGTERM'); setTimeout(() => { if (this.runs.get(key) === r) s('SIGKILL'); }, 4000).unref(); }
-  close() { this.closed = true; clearInterval(this.timer); for (const r of this.runs.values()) { r.stopped = true; try { process.kill(-r.child.pid, 'SIGTERM'); } catch {} } for (const k of [...this.servers.keys()]) this.stopServer(k); for (const x of this.cmds.values()) if (x.code == null) x.stop(); this.srv?.close(); }
+  close() { this.closed = true; clearInterval(this.timer); for (const r of this.runs.values()) { r.stopped = true; try { process.kill(-r.child.pid, 'SIGTERM'); } catch {} } for (const k of [...this.servers.keys()]) this.stopServer(k); for (const x of this.cmds.values()) if (x.code == null) x.stop(); this.srv?.close(); this.apis?.close(); }
   auth(acc) { return new Promise((ok) => execFile(this.bin, ['auth', 'status'], { env: this.envFor(acc), timeout: 20000 }, (e, out) => { if (e?.code === 'ENOENT') return ok({ state: 'missing' }); try { const s = JSON.parse(out); ok(s.loggedIn ? { state: 'in', email: s.email || '' } : { state: 'out' }); } catch { ok({ state: 'unknown' }); } })); }
 
   // ---------- oyna uchun holat ----------
   view() {
     const gs = this.goals.map((g) => ({ id: g.id, project: g.project, title: g.title, text: cut(g.text, 1500), kind: g.kind, status: g.status, at: g.at, startAt: g.startAt, readyAt: g.readyAt, acceptedAt: g.acceptedAt, doneAt: g.doneAt, live: g.live, note: g.note, ask: g.ask, assumptions: g.assumptions, look: g.look, changed: g.changed, points: g.points.map((x) => ({ task: x.task, title: x.title, at: x.at })), rival: g.rival, dirty: g.dirty, from: g.from && { title: g.from.title }, answer: g.answerText, busy: this.busy.has(g.id), replanning: this.busy.has(`${g.id}-steer`), spent: g.spent,
       limit: LIVE.includes(g.status) ? Math.max(0, ...(g.tasks.length ? g.tasks.filter((t) => ['queued', 'checking'].includes(t.status)).map((t) => this.blocked(this.acc(t.status === 'checking' ? 'reviewer' : t.role))) : [this.blocked(this.acc('architect'))])) : 0,
-      tasks: g.tasks.map((t) => ({ id: t.id, title: t.title, role: t.role, account: this.acc(t.role), status: t.status, busy: this.busy.has(t.id), waits: this.waits(t.id), done: t.done, checks: t.status === 'queued' && t.tries ? null : t.checks, live: t.live, why: t.why, reason: t.reason, considered: t.considered, turn: t.turn, tries: t.tries, fails: t.fails, files: t.files, summary: t.summary, note: t.note, needs: t.needs, rival: t.rival })) }));
-    return { goals: gs, projects: this.projects, settings: this.settings, memory: this.memory, always: this.always, limits: this.limits, box: this.box, roles: Object.values(this.roles).map((r) => ({ id: r.id, name: r.name, mode: r.mode, account: this.acc(r.id), model: this.model(r.id), off: this.settings.off.includes(r.id) })), cmds: Object.fromEntries([...this.cmds].map(([k, x]) => [k, { cmd: x.cmd, out: x.out.slice(-20000), code: x.code }])), paused: this.slots() === 0 && (this.power().hot ? 'hot' : !this.power().ac && this.power().pct <= this.settings.low ? 'battery' : '') };
+      tasks: g.tasks.map((t) => ({ id: t.id, title: t.title, role: t.role, account: this.claude(t.role), api: this.api(t.role)?.name, status: t.status, busy: this.busy.has(t.id), waits: this.waits(t.id), done: t.done, checks: t.status === 'queued' && t.tries ? null : t.checks, live: t.live, why: t.why, reason: t.reason, considered: t.considered, turn: t.turn, tries: t.tries, fails: t.fails, files: t.files, summary: t.summary, note: t.note, needs: t.needs, rival: t.rival })) }));
+    return { goals: gs, projects: this.projects, settings: this.settings, memory: this.memory, always: this.always, limits: this.limits, box: this.box, roles: Object.values(this.roles).map((r) => ({ id: r.id, name: r.name, mode: r.mode, account: this.claude(r.id), api: this.api(r.id)?.id, model: this.model(r.id), off: this.settings.off.includes(r.id) })), apis: this.apis?.list() || [], cmds: Object.fromEntries([...this.cmds].map(([k, x]) => [k, { cmd: x.cmd, out: x.out.slice(-20000), code: x.code }])), paused: this.slots() === 0 && (this.power().hot ? 'hot' : !this.power().ac && this.power().pct <= this.settings.low ? 'battery' : '') };
   }
 }
 const FREE_LOG = new Set(['TodoWrite', 'TaskCreate', 'TaskUpdate', 'ToolSearch', 'StructuredOutput']);

@@ -480,6 +480,30 @@ Light|Yorug‘
 Dark|Tungi
 Open when the Mac starts|Mac yonganda ochilsin
 Unfinished goals go on by themselves|Tugamagan maqsadlar o‘zi davom etadi
+AI APIs|AI API’lar
+Agents can also work through other AI services. Add a key, then choose who uses it here or in Library, Roles.|Agentlar boshqa AI xizmatlari orqali ham ishlay oladi. Kalit qo‘shing, keyin kim ishlatishini shu yerda yoki Kutubxona, Rollar bo‘limida tanlang.
+Add an API|API qo‘shish
+Service|Xizmat
+Address|Manzil
+API key|API kaliti
+Show models|Modellarni ko‘rsat
+{} models found. Click the Model box and choose one.|{} ta model topildi. Model maydonini bosib tanlang.
+Check and save|Tekshirib saqlash
+The service charges you for what the agents use. The key stays on this Mac, encrypted; agents never see it.|Agentlar sarflagani uchun xizmat sizdan pul oladi. Kalit shu Mac’da shifrlangan holda turadi, agentlar uni ko‘rmaydi.
+{} agents use it|{} ta agent ishlatadi
+No agent uses it yet|Hali hech bir agent ishlatmayapti
+Use for all agents|Barcha agentlarga
+Back to Claude accounts|Claude akkauntiga qaytarish
+Delete this API?|Bu API o‘chirilsinmi?
+Agents that use it go back to your Claude accounts.|Uni ishlatayotgan agentlar Claude akkauntiga qaytadi.
+Saved. Now choose which agents use it.|Saqlandi. Endi qaysi agentlar ishlatishini tanlang.
+Other (OpenAI compatible)|Boshqa (OpenAI bilan mos)
+Write the address of the service.|Xizmat manzilini yozing.
+The address must start with https://|Manzil https:// bilan boshlanishi kerak
+Paste the API key.|API kalitini qo‘ying.
+Choose a model.|Modelni tanlang.
+This API was removed.|Bu API o‘chirilgan.
+This model answered but cannot use tools, so it cannot work as an agent. Choose another model.|Model javob berdi, lekin asboblarni ishlata olmaydi, shuning uchun agent bo‘la olmaydi. Boshqa model tanlang.
 Claude accounts|Claude akkauntlari
 Sign in opens Terminal and your browser. Agentum never sees your password.|Kirish Terminal va brauzerda ochiladi. Agentum parolingizni ko‘rmaydi.
 Work|Ish
